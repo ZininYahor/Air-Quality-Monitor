@@ -447,7 +447,7 @@ function explainAll(file, sqls) {
 function sqlConstants() {
   const dir = path.join(backendDir, "crates", "worker", "src");
   const found = [];
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".rs"))) {
+  for (const file of fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".rs"))) {
     const text = fs.readFileSync(path.join(dir, file), "utf8");
     const re = /const ([A-Z_]+(?:SQL|GUARD|RULES)): &str =\s*((?:"(?:[^"\\]|\\[\s\S])*"\s*)+);/g;
     for (const m of text.matchAll(re)) {

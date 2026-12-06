@@ -13,8 +13,9 @@ use serde_json::{json, Value};
 /// The crate fixture with all 17 metrics (5.1 KB).
 pub const FULL_PACKET: &[u8] = include_bytes!("../../otlp/tests/fixtures/full_packet.json");
 
-/// The firmware's golden packet (`test/otlp_payload_golden.json`, 3.4 KB).
-pub const GOLDEN_PACKET: &[u8] = include_bytes!("../../../../test/otlp_payload_golden.json");
+/// The firmware's golden packet (`firmware/test/otlp_payload_golden.json`, 3.4 KB).
+pub const GOLDEN_PACKET: &[u8] =
+    include_bytes!("../../../../firmware/test/otlp_payload_golden.json");
 
 /// Sample time of `FULL_PACKET`.
 pub const FULL_PACKET_TS: i64 = 1_796_126_400;

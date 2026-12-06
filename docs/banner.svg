@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220" width="800" height="220" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">air quality monitor</title>
+  <desc id="banner-desc">ESP32-C6 air quality sensor with SHT45, SPS30, Noctua PWM fan, Rust Cloudflare Worker, D1 storage, Pushover alerts, and Grafana Cloud forwarding.</desc>
+
+  <defs>
+    <clipPath id="card-clip">
+      <rect x="0.5" y="0.5" width="799" height="219" rx="14"/>
+    </clipPath>
+
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1416"/>
+      <stop offset="55%" stop-color="#111d20"/>
+      <stop offset="100%" stop-color="#0b1214"/>
+    </linearGradient>
+
+    <radialGradient id="teal-glow" cx="78%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#2ea8b5" stop-opacity="0.16"/>
+      <stop offset="65%" stop-color="#2ea8b5" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#2ea8b5" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="trace-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5ec6d0" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#5ec6d0" stop-opacity="0.0"/>
+    </linearGradient>
+
+    <linearGradient id="trace-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2a7e88" stop-opacity="0.35"/>
+      <stop offset="35%" stop-color="#48b3be" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#7ce0e8" stop-opacity="1"/>
+    </linearGradient>
+
+    <linearGradient id="amber-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e2a94f" stop-opacity="0.18"/>
+      <stop offset="50%" stop-color="#e2a94f" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#e8bc72" stop-opacity="0.75"/>
+    </linearGradient>
+
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#5ec6d0" stroke-width="0.6" stroke-opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <!-- Card base -->
+  <g clip-path="url(#card-clip)">
+    <rect width="800" height="220" fill="url(#bg-grad)"/>
+    <rect width="800" height="220" fill="url(#grid)"/>
+    <rect width="800" height="220" fill="url(#teal-glow)"/>
+
+    <!-- Subtle top accent rule -->
+    <line x1="0" y1="1" x2="800" y2="1" stroke="#5ec6d0" stroke-opacity="0.22" stroke-width="1"/>
+
+    <!-- Right-side telemetry panel -->
+    <g transform="translate(488, 26)">
+      <rect x="0" y="0" width="278" height="168" rx="10" fill="#0b1214" fill-opacity="0.72" stroke="#1f3136" stroke-width="1"/>
+
+      <!-- Panel header -->
+      <circle cx="16" cy="18" r="3" fill="#4fd1a5"/>
+      <text x="26" y="21.5" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#7c9699" letter-spacing="0.5">SENSOR-001 · OTLP/HTTP</text>
+      <text x="262" y="21.5" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#5ec6d0">50 s</text>
+      <line x1="12" y1="31" x2="266" y2="31" stroke="#1a292d" stroke-width="1"/>
+
+      <!-- Horizontal reference guides -->
+      <line x1="14" y1="56" x2="264" y2="56" stroke="#18272b" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="14" y1="84" x2="264" y2="84" stroke="#18272b" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <line x1="14" y1="112" x2="264" y2="112" stroke="#18272b" stroke-width="0.8" stroke-dasharray="2 3"/>
+
+      <!-- Floating aerosol particulate markers (PM0.5 / PM2.5 / PM10) -->
+      <circle cx="50" cy="64" r="1.4" fill="#5ec6d0" fill-opacity="0.35"/>
+      <circle cx="92" cy="49" r="2.0" fill="#5ec6d0" fill-opacity="0.28"/>
+      <circle cx="138" cy="68" r="1.3" fill="#e2a94f" fill-opacity="0.32"/>
+      <circle cx="184" cy="47" r="2.4" fill="#5ec6d0" fill-opacity="0.24"/>
+      <circle cx="218" cy="59" r="1.5" fill="#7ce0e8" fill-opacity="0.4"/>
+      <circle cx="244" cy="44" r="1.8" fill="#5ec6d0" fill-opacity="0.3"/>
+
+      <!-- Secondary temperature / humidity trace -->
+      <path d="M 14 96 C 35 94, 50 92, 71 93 C 92 94, 110 89, 132 90 C 155 91, 173 86, 196 88 C 219 90, 240 85, 260 86"
+            fill="none" stroke="url(#amber-stroke)" stroke-width="1.35" stroke-linecap="round"/>
+
+      <!-- Primary PM2.5 waveform area -->
+      <path d="M 14 114 C 33 112, 46 106, 65 102 C 84 98, 98 74, 117 72 C 136 70, 148 94, 167 96 C 186 98, 200 62, 219 60 C 234 58, 245 76, 260 72 L 260 126 L 14 126 Z"
+            fill="url(#trace-fill)"/>
+
+      <!-- Primary PM2.5 waveform line -->
+      <path d="M 14 114 C 33 112, 46 106, 65 102 C 84 98, 98 74, 117 72 C 136 70, 148 94, 167 96 C 186 98, 200 62, 219 60 C 234 58, 245 76, 260 72"
+            fill="none" stroke="url(#trace-stroke)" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Live sample indicator -->
+      <circle cx="260" cy="72" r="5.5" fill="#7ce0e8" fill-opacity="0.22"/>
+      <circle cx="260" cy="72" r="2.6" fill="#9ff0f6"/>
+
+      <!-- Baseline & footer metrics strip -->
+      <line x1="12" y1="128" x2="266" y2="128" stroke="#1a292d" stroke-width="1"/>
+
+      <text x="16" y="143" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" fill="#637b7e">PM2.5</text>
+      <text x="16" y="156" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#d9ecee">µg/m³</text>
+
+      <text x="86" y="143" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" fill="#637b7e">SHT45</text>
+      <text x="86" y="156" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#e6c080">°C / %RH</text>
+
+      <text x="168" y="143" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" fill="#637b7e">FAN</text>
+      <text x="168" y="156" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#c7d8da">25 kHz</text>
+
+      <text x="262" y="143" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" fill="#637b7e">CPU</text>
+      <text x="262" y="156" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#4fd1a5">3 ms</text>
+    </g>
+
+    <!-- Left-side typography -->
+    <g transform="translate(36, 42)">
+      <!-- Eyebrow -->
+      <circle cx="4" cy="4" r="3" fill="#4fd1a5"/>
+      <text x="14" y="7.5" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#5ec6d0" letter-spacing="1.2">INDOOR AIR QUALITY TELEMETRY</text>
+
+      <!-- Title -->
+      <text x="0" y="54" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#edf4f2" letter-spacing="-0.8">air quality monitor</text>
+
+      <!-- Subtitle -->
+      <text x="1" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#92a7a4">ESP32-C6 · SHT45 · SPS30 · Cloudflare Workers + D1 · Grafana Cloud</text>
+
+      <!-- Spec pills -->
+      <g transform="translate(0, 108)">
+        <rect x="0" y="0" width="122" height="26" rx="6" fill="#142226" stroke="#22363c" stroke-width="1"/>
+        <text x="61" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">17 metrics · 50 s</text>
+
+        <rect x="132" y="0" width="144" height="26" rx="6" fill="#142226" stroke="#22363c" stroke-width="1"/>
+        <text x="204" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">Rust Wasm · 242 KB gz</text>
+
+        <rect x="286" y="0" width="118" height="26" rx="6" fill="#142226" stroke="#22363c" stroke-width="1"/>
+        <text x="345" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">D1 + Pushover</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Crisp outer border -->
+  <rect x="0.5" y="0.5" width="799" height="219" rx="14" fill="none" stroke="#213338" stroke-width="1"/>
+</svg>

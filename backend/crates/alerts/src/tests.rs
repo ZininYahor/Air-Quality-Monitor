@@ -1,7 +1,10 @@
 //! Smoke checks of the main paths. The full suite lives elsewhere.
 
 use super::*;
-use aqm_model::{metric_index, Priority, RuleInput, METRIC_UNITS};
+use aqm_model::{
+    metric_index, AlertState, EventKind, NewEvent, Op, Priority, Rule, RuleInput, RuleKind,
+    RuleState, Step, METRIC_UNITS,
+};
 
 const T0: i64 = 1_796_211_600;
 

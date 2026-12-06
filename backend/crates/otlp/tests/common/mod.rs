@@ -8,7 +8,7 @@ use aqm_model::{metric_index, Batch};
 use aqm_otlp::{parse, ParseError};
 
 /// The firmware's own stored packet (read-only, 11 metrics, time 1700000000 s).
-pub const GOLDEN: &[u8] = include_bytes!("../../../../../test/otlp_payload_golden.json");
+pub const GOLDEN: &[u8] = include_bytes!("../../../../../firmware/test/otlp_payload_golden.json");
 /// All 17 metrics, time 1796126400 s.
 pub const FULL: &[u8] = include_bytes!("../fixtures/full_packet.json");
 /// Null values, one unknown metric `co2_ppm`, no attributes.

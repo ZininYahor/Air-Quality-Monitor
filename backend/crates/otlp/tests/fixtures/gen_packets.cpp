@@ -1,4 +1,5 @@
-// Writes OTLP packets with the firmware's own builder (otlp_payload.h), so the
+// Writes OTLP packets with the firmware's own builder
+// (firmware/air_quality_monitor/src/telemetry/otlp_payload.h), so the
 // parser's tests read the exact bytes the device sends.
 //
 // Names, descriptions and units are copied from sht4x_sensor.cpp, sps30_sensor.cpp,
@@ -13,7 +14,7 @@
 #include <limits>
 #include <string>
 
-#include "otlp_payload.h"
+#include "telemetry/otlp_payload.h"
 
 // All 17 metrics the backend has a column for. The last four values are whole
 // numbers, as on the device (status flags, RSSI, free heap, rpm).
