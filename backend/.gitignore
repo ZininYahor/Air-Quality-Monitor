@@ -1,0 +1,15 @@
+# build output
+target/
+build/
+# Node and Wrangler
+node_modules/
+.wrangler/
+# local secrets for `wrangler dev` (dummy values only, still never committed)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+# Nix
+result
+.direnv/

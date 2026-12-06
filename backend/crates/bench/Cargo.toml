@@ -1,0 +1,24 @@
+[package]
+name = "aqm-bench"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+# Native CPU benchmarks of the pure paths (run with
+# `sh tools/dev-shell.sh npm run bench`; options after `--`, see
+# benches/cpu.rs). Not in `default-members`, never built for wasm32, and its
+# bench target is not built by `cargo test`. No dependencies beyond the
+# workspace crates: the harness is `std::time::Instant` and
+# `std::hint::black_box`.
+
+[dependencies]
+aqm-model.workspace = true
+aqm-otlp.workspace = true
+aqm-alerts.workspace = true
+aqm-worker = { path = "../worker" }
+serde.workspace = true
+serde_json.workspace = true
+
+[[bench]]
+name = "cpu"
+harness = false

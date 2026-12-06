@@ -1,0 +1,26 @@
+{
+  "name": "aqm-backend",
+  "private": true,
+  "description": "Air-quality monitor backend: local tooling for the Rust Worker (run inside `nix develop`)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "sh tools/worker-build.sh --release",
+    "dev": "wrangler dev --test-scheduled",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:list": "wrangler d1 migrations list DB --local",
+    "stub:pushover": "node tools/pushover-stub.mjs",
+    "stub:grafana": "node tools/grafana-stub.mjs",
+    "test:e2e": "node tools/e2e.mjs",
+    "bench": "cargo bench -p aqm-bench --bench cpu --",
+    "bench:size": "node tools/bench-size.mjs",
+    "bench:startup": "node tools/bench-startup.mjs",
+    "bench:d1": "node tools/bench-d1.mjs",
+    "bench:workerd": "node tools/bench-d1.mjs --profile"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дизайн бэкенда датчика воздуха</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one reading column of about 68 characters; figures and tables use the full 1060px.
+     Petrol marks stage 1 and Worker code, amber marks stage 2, red only the "firing" state. */
+  --bg: #f2f5f4;
+  --surface: #ffffff;
+  --ink: #15211f;
+  --muted: #5b6c68;
+  --line: #cdd7d4;
+  --accent: #0a6a73;
+  --accent-soft: #d8ecee;
+  --later: #8f5600;
+  --later-soft: #f5e7cd;
+  --crit: #b2382f;
+  --crit-soft: #f6dfdc;
+  --code-bg: #e6ecea;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1615;
+    --surface: #16211f;
+    --ink: #e2ebe9;
+    --muted: #94a6a2;
+    --line: #2a3936;
+    --accent: #5ec6d0;
+    --accent-soft: #12343a;
+    --later: #e2a94f;
+    --later-soft: #3a2d13;
+    --crit: #f08379;
+    --crit-soft: #40201d;
+    --code-bg: #22302d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1615;
+  --surface: #16211f;
+  --ink: #e2ebe9;
+  --muted: #94a6a2;
+  --line: #2a3936;
+  --accent: #5ec6d0;
+  --accent-soft: #12343a;
+  --later: #e2a94f;
+  --later-soft: #3a2d13;
+  --crit: #f08379;
+  --crit-soft: #40201d;
+  --code-bg: #22302d;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-body);
+}
+.wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+.top { padding: 44px 0 30px; }
+.eyebrow {
+  font: 500 12.5px/1.4 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin: 0;
+}
+h1 {
+  font: 600 clamp(30px, 5vw, 44px)/1.1 var(--font-display);
+  letter-spacing: -0.01em;
+  margin: 10px 0 16px;
+  text-wrap: balance;
+}
+.lede { font-size: 18px; max-width: 66ch; margin: 0 0 18px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14.5px; margin: 0 0 16px; }
+.legend { font-size: 14.5px; color: var(--muted); margin: 0; max-width: 75ch; }
+
+section { padding: 34px 0 30px; border-top: 1px solid var(--line); }
+h2 { font: 600 27px/1.2 var(--font-display); margin: 0 0 12px; text-wrap: balance; }
+h3 { font: 600 17px/1.3 var(--font-body); margin: 26px 0 8px; text-wrap: balance; }
+p { max-width: 68ch; margin: 0 0 12px; }
+ul, ol { max-width: 68ch; padding-left: 22px; margin: 0 0 12px; }
+li { margin-bottom: 6px; }
+
+code {
+  font: 0.9em var(--font-mono);
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+pre {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 10px 0 16px;
+  overflow-x: auto;
+  font: 13px/1.55 var(--font-mono);
+  tab-size: 2;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+.req { font: 13px/1.5 var(--font-mono); color: var(--muted); margin: 14px 0 0; max-width: none; overflow-wrap: anywhere; }
+
+.tag {
+  display: inline-block;
+  font: 500 12px/1.5 var(--font-mono);
+  padding: 0 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.tag.s1 { color: var(--accent); background: var(--accent-soft); }
+.tag.s2 { color: var(--later); background: var(--later-soft); }
+
+.scroll { overflow-x: auto; margin: 10px 0 16px; }
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14.5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th.num { text-align: right; }
+td.nowrap { white-space: nowrap; }
+
+figure { margin: 18px 0 22px; }
+.fig-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  overflow-x: auto;
+}
+.fig-box svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 78ch; }
+
+/* diagram marks */
+.b  { fill: var(--surface); stroke: currentColor; stroke-width: 1.2; }
+.bw { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.b2 { fill: var(--surface); stroke: var(--later); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.bf { fill: var(--crit-soft); stroke: var(--crit); stroke-width: 1.4; }
+.bound { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 5; }
+.ln { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.thin { stroke-width: 0.8; }
+.dash { stroke-dasharray: 6 5; }
+.fig-box text { font-family: var(--font-body); fill: currentColor; }
+.fig-box .tb { font-size: 14px; font-weight: 600; }
+.fig-box .ts { font-size: 12px; fill: var(--muted); }
+.fig-box .tm { font-family: var(--font-mono); font-size: 12px; }
+.fig-box .tmb { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.fig-box .ta { fill: var(--accent); }
+.fig-box .tl { fill: var(--later); }
+
+.steps { display: grid; grid-template-columns: max-content minmax(0, 62ch); gap: 10px 20px; margin: 0 0 12px; }
+.steps dt { font-weight: 600; }
+.steps dd { margin: 0; }
+@media (max-width: 560px) {
+  .steps { grid-template-columns: 1fr; gap: 2px; }
+  .steps dd { margin-bottom: 10px; }
+}
+
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 12px 0 0; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px 10px; min-width: 0; }
+.stage h3 { margin: 0 0 8px; }
+.stage ul { padding-left: 20px; }
+
+.decisions { padding-left: 26px; }
+.decisions li { margin-bottom: 12px; padding-left: 4px; }
+.decisions li::marker { font: 600 15px var(--font-mono); color: var(--accent); }
+.rec { color: var(--accent); font-weight: 500; }
+
+footer { border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--muted); font-size: 14px; }
+footer p { max-width: 78ch; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Первый этап: дизайн и состояние сборки · 2 декабря 2026</p>
+    <h1>Бэкенд датчика воздуха: API и база</h1>
+    <p class="lede">Один сервис на Cloudflare Workers принимает данные датчика, хранит их в своей базе D1, следит за порогами и отдаёт данные телефону. Первый этап собран по этому документу и 2 декабря 2026 выложен в Cloudflare; датчик перепрошит и шлёт данные в новый сервис. С 3 декабря подключён Pushover и заведены четыре правила тревог. Что готово и что осталось вам, записано <a href="#status">в состоянии сборки</a>. Что решено вами, а что взято по моему предложению — <a href="#decisions">в списке решений</a>.</p>
+    <nav class="toc" aria-label="Разделы">
+      <a href="#flow">Как это работает</a>
+      <a href="#ingest">Приём данных</a>
+      <a href="#api">API</a>
+      <a href="#db">База данных</a>
+      <a href="#alerts">Уведомления</a>
+      <a href="#stages">Этапы</a>
+      <a href="#firmware">Прошивка</a>
+      <a href="#status">Состояние сборки</a>
+      <a href="#decisions">Что решено</a>
+    </nav>
+    <p class="legend"><span class="tag s1">этап 1</span> — бэкенд с готовыми приложениями: виджет через AnyMetrics, уведомления через Pushover. <span class="tag s2">этап 2</span> — своё приложение для iPhone.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="flow">
+  <h2>Как это работает</h2>
+  <figure>
+    <div class="fig-box">
+      <svg viewBox="0 0 1190 580" role="img" aria-label="Схема потоков данных: датчик шлёт пакеты в Worker, Worker пишет в базу D1 и проверяет правила, телефон читает данные через Worker, уведомления уходят на телефон через внешний сервис">
+        <defs>
+          <marker id="f1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+
+        <rect class="bound" x="352" y="8" width="510" height="494" rx="10"/>
+        <text class="ts" x="366" y="30">Cloudflare</text>
+
+        <rect class="b" x="20" y="110" width="160" height="60" rx="6"/>
+        <text class="tb" x="100" y="136" text-anchor="middle">Датчик</text>
+        <text class="ts" x="100" y="155" text-anchor="middle">XIAO ESP32-C6</text>
+
+        <rect class="b" x="20" y="430" width="160" height="60" rx="6"/>
+        <text class="tb" x="100" y="456" text-anchor="middle">iPhone</text>
+        <text class="ts" x="100" y="475" text-anchor="middle">виджет, приложение</text>
+
+        <rect class="b" x="680" y="20" width="170" height="44" rx="6"/>
+        <text class="tb" x="765" y="39" text-anchor="middle">Расписание</text>
+        <text class="ts" x="765" y="55" text-anchor="middle">каждые 5 минут</text>
+
+        <rect class="bw" x="360" y="110" width="170" height="60" rx="6"/>
+        <text class="tb" x="445" y="136" text-anchor="middle">Приём</text>
+        <text class="ts" x="445" y="155" text-anchor="middle">пароль, разбор пакета</text>
+
+        <rect class="bw" x="680" y="110" width="170" height="60" rx="6"/>
+        <text class="tb" x="765" y="136" text-anchor="middle">Правила</text>
+        <text class="ts" x="765" y="155" text-anchor="middle">пороги и тишина</text>
+
+        <rect class="bw" x="360" y="430" width="170" height="60" rx="6"/>
+        <text class="tb" x="445" y="456" text-anchor="middle">Чтение</text>
+        <text class="ts" x="445" y="475" text-anchor="middle">последнее и история</text>
+
+        <rect class="b" x="360" y="260" width="490" height="80" rx="6"/>
+        <text class="tb" x="605" y="292" text-anchor="middle">D1 — база SQLite</text>
+        <text class="tm ts" x="605" y="316" text-anchor="middle">samples · devices · alert_rules · alert_state · alert_events</text>
+
+        <rect class="b" x="1000" y="101" width="170" height="78" rx="6"/>
+        <text class="tb" x="1085" y="125" text-anchor="middle">Уведомления</text>
+        <text class="ts" x="1085" y="144" text-anchor="middle">Pushover</text>
+        <text class="ts tl" x="1085" y="162" text-anchor="middle">этап 2: APNs</text>
+
+        <line class="ln" x1="180" y1="140" x2="360" y2="140" marker-end="url(#f1a)"/>
+        <text class="tm" x="268" y="130" text-anchor="middle">POST /otlp/v1/metrics</text>
+        <text class="ts" x="268" y="157" text-anchor="middle">каждые 50 секунд</text>
+
+        <line class="ln" x1="530" y1="140" x2="680" y2="140" marker-end="url(#f1a)"/>
+        <text class="ts" x="605" y="130" text-anchor="middle">значения пакета</text>
+
+        <line class="ln" x1="850" y1="140" x2="1000" y2="140" marker-end="url(#f1a)"/>
+        <text class="ts" x="931" y="130" text-anchor="middle">сработало / в норме</text>
+
+        <line class="ln" x1="765" y1="64" x2="765" y2="110" marker-end="url(#f1a)"/>
+        <text class="ts" x="755" y="92" text-anchor="end">датчик молчит?</text>
+
+        <line class="ln" x1="445" y1="170" x2="445" y2="260" marker-end="url(#f1a)"/>
+        <text class="ts" x="455" y="212">1 строка</text>
+        <text class="ts" x="455" y="228">в samples</text>
+
+        <line class="ln" x1="765" y1="170" x2="765" y2="260" marker-start="url(#f1a)" marker-end="url(#f1a)"/>
+        <text class="ts" x="775" y="212">правила,</text>
+        <text class="ts" x="775" y="228">состояния</text>
+
+        <line class="ln" x1="445" y1="430" x2="445" y2="340" marker-end="url(#f1a)"/>
+        <text class="ts" x="455" y="382">читает не больше</text>
+        <text class="ts" x="455" y="398">3 456 строк за запрос</text>
+
+        <line class="ln" x1="180" y1="460" x2="360" y2="460" marker-end="url(#f1a)"/>
+        <text class="tm" x="268" y="450" text-anchor="middle">GET /v1/latest</text>
+        <text class="tm tl" x="268" y="477" text-anchor="middle">GET /v1/series</text>
+
+        <polyline class="ln dash" points="1085,179 1085,540 100,540 100,490" marker-end="url(#f1a)"/>
+        <text class="ts" x="605" y="531" text-anchor="middle">пуш на телефон: доставляет Pushover или Apple</text>
+
+        <rect class="bw" x="360" y="556" width="14" height="14" rx="3"/>
+        <text class="ts" x="382" y="567">закрашенные блоки — код Worker на Rust</text>
+      </svg>
+    </div>
+    <figcaption>Датчик и телефон общаются только с Worker, база видна только ему. Уведомление уходит наружу один раз при срабатывании правила и один раз при возврате в норму.</figcaption>
+  </figure>
+
+  <dl class="steps">
+    <dt>Приём</dt>
+    <dd>Каждые 50 секунд датчик шлёт тот же пакет, что сейчас уходит в Grafana. Сервис проверяет пароль, записывает одну строку и сверяет значения с правилами.</dd>
+    <dt>Правила</dt>
+    <dd>Уведомление уходит, когда порог держится дольше заданного времени, и ещё раз, когда значение вернулось в норму. Раз в 5 минут расписание проверяет, не замолчал ли датчик или отдельный сенсор.</dd>
+    <dt>Чтение</dt>
+    <dd>Телефон получает последние значения и историю по своему токену. У каждого запроса есть предел по числу прочитанных строк. Без него просмотр графиков мог бы исчерпать суточный лимит базы, и вместе с чтением остановился бы приём.</dd>
+  </dl>
+</section>
+
+<section id="ingest">
+  <h2>Приём данных</h2>
+  <p>Прошивка считает отправку успешной только при ответе 2xx. Поэтому сервис отвечает ошибкой только тогда, когда данные действительно не сохранены.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Ситуация</th><th>Ответ</th><th>Что происходит</th></tr></thead>
+      <tbody>
+        <tr><td>Обычный пакет</td><td class="nowrap"><code>200 {}</code></td><td>Строка записана, время последней связи обновлено, правила проверены. Если состояние правил не изменилось, записаны ровно две строки</td></tr>
+        <tr><td>Неверный или пустой пароль</td><td><code>401</code></td><td>Ничего не записано</td></tr>
+        <tr><td>Тело не разбирается или в нём нет ни одного значения</td><td><code>400</code></td><td>Ничего не записано; причина попадает в журнал сервиса, содержимое пакета в журнал не пишется</td></tr>
+        <tr><td>Тело больше 64 КБ</td><td><code>413</code></td><td>Ничего не записано; обычный пакет занимает несколько килобайт</td></tr>
+        <tr><td>Повтор пакета с тем же временем</td><td class="nowrap"><code>200 {}</code></td><td>Дубликат отброшен, повторная отправка безопасна. Время последней связи обновляется, правила с порогом второй раз не проверяются</td></tr>
+        <tr><td>Метрика, которой нет в схеме</td><td class="nowrap"><code>200 {}</code></td><td>Значение сохраняется в столбце <code>extra</code>; новая метрика в прошивке не ломает приём</td></tr>
+        <tr><td>Известной метрики нет в пакете</td><td class="nowrap"><code>200 {}</code></td><td>Столбец остаётся пустым; состояние правил по этой метрике не меняется</td></tr>
+        <tr><td>База недоступна или исчерпан её суточный лимит</td><td><code>503</code></td><td>Ничего не записано; датчик при этом не перезагружается (<a href="#decisions">решение 5</a>)</td></tr>
+        <tr><td>Не удалось отправить уведомление</td><td class="nowrap"><code>200 {}</code></td><td>Приём не страдает; после сбоя Pushover отправка повторяется по расписанию в течение часа, после отказа не повторяется (<a href="#pushover">правила повтора</a>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>Время измерения берётся из пакета, то есть с часов датчика. Если оно расходится с часами сервера больше чем на 10 минут, берётся время сервера.</li>
+    <li>Время последней связи всегда считается по часам сервера: по нему определяется, что датчик замолчал.</li>
+    <li>На один приём уходит два обращения к базе: первое читает правила и состояния, второе записывает всё разом. У первого пакета нового датчика их три. Лимит бесплатного тарифа — 50 обращений на вызов.</li>
+    <li>Правила с порогом проверяются только на пакете, который новее всех сохранённых. Запоздавший пакет записывается, но состояние правил не меняет.</li>
+    <li>На работу с базой отведено 3 секунды, после них сервис отвечает 503: датчик ждёт ответ 5 секунд.</li>
+    <li>Если в пакете нет места установки или версии прошивки, сохранённые значения остаются.</li>
+    <li>Уведомления отправляются после ответа датчику, чтобы медленный внешний сервис не задерживал приём.</li>
+  </ul>
+</section>
+
+<section id="api">
+  <h2>API</h2>
+
+  <h3>Три секрета, три уровня доступа</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Секрет</th><th>У кого</th><th>Что разрешает</th></tr></thead>
+      <tbody>
+        <tr><td><code>INGEST_PASSWORD</code></td><td>датчик</td><td>только отправку пакетов; Basic auth, как сейчас с Grafana</td></tr>
+        <tr><td><code>READ_TOKEN</code></td><td>виджет, приложение</td><td>только чтение; заголовок <code>Authorization: Bearer</code></td></tr>
+        <tr><td><code>ADMIN_TOKEN</code></td><td>своё приложение, командная строка</td><td>всё, что даёт токен чтения, и ещё изменение правил, тестовое уведомление, регистрация телефона для пушей</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Все три лежат в секретах Worker, а не в коде и не в репозитории. Пароль датчика не даёт читать данные, токен чтения не даёт ничего менять.</p>
+  <p>Там же лежат ключи, с которыми сервис сам ходит наружу. Это не уровни доступа к нашему API. Для Pushover их два: <code>PUSHOVER_TOKEN</code>, токен приложения, и <code>PUSHOVER_USER</code>, ваш ключ пользователя. Для пересылки в Grafana, если она включена, ещё три: <code>GRAFANA_ENDPOINT</code>, <code>GRAFANA_USERNAME</code> и <code>GRAFANA_PASSWORD</code>. Все эти значения вы вводите при настройке сами; в чат и в репозиторий они не попадают.</p>
+
+  <h3>Адреса</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Метод и путь</th><th>Доступ</th><th>Этап</th><th>Что делает</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>POST /otlp/v1/metrics</code></td><td>датчик</td><td><span class="tag s1">этап 1</span></td><td>Приём пакета в нынешнем формате (OTLP JSON)</td></tr>
+        <tr><td class="nowrap"><code>GET /v1/latest</code></td><td>чтение</td><td><span class="tag s1">этап 1</span></td><td>Последние значения, состояние датчика, активные срабатывания. <code>?device=</code> выбирает датчик по его идентификатору; без него берётся тот, что выходил на связь последним</td></tr>
+        <tr><td class="nowrap"><code>GET /v1/alerts</code></td><td>чтение</td><td><span class="tag s1">этап 1</span></td><td>Активные срабатывания и журнал последних событий: ушло ли уведомление и причина отказа</td></tr>
+        <tr><td class="nowrap"><code>GET /v1/alerts/rules</code></td><td>управление</td><td><span class="tag s1">этап 1</span></td><td>Список правил</td></tr>
+        <tr><td class="nowrap"><code>PUT /v1/alerts/rules/{id}</code></td><td>управление</td><td><span class="tag s1">этап 1</span></td><td>Создать правило или заменить его целиком: <code>201</code> при создании, <code>200</code> при замене. Незнакомое поле в теле — ошибка</td></tr>
+        <tr><td class="nowrap"><code>DELETE /v1/alerts/rules/{id}</code></td><td>управление</td><td><span class="tag s1">этап 1</span></td><td>Удалить правило: <code>204</code>; для неизвестного номера <code>404</code></td></tr>
+        <tr><td class="nowrap"><code>POST /v1/alerts/test</code></td><td>управление</td><td><span class="tag s1">этап 1</span></td><td>Отправить тестовое уведомление в Pushover. Ответ всегда <code>200</code>, а в теле сказано, принял ли его Pushover и почему нет: неверный ключ виден сразу</td></tr>
+        <tr><td class="nowrap"><code>GET /healthz</code></td><td>без токена</td><td><span class="tag s1">этап 1</span></td><td>Проверка, что сервис жив; данных не отдаёт</td></tr>
+        <tr><td class="nowrap"><code>GET /v1/series</code></td><td>чтение</td><td><span class="tag s2">этап 2</span></td><td>История выбранных метрик за период</td></tr>
+        <tr><td class="nowrap"><code>GET /v1/metrics</code></td><td>чтение</td><td><span class="tag s2">этап 2</span></td><td>Справочник метрик: название, единица, группа</td></tr>
+        <tr><td class="nowrap"><code>PUT /v1/push/devices/{token}</code></td><td>управление</td><td><span class="tag s2">этап 2</span></td><td>Зарегистрировать телефон для пушей через APNs; <code>DELETE</code> снимает регистрацию</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Правила хранятся в базе и меняются через три адреса правил (<a href="#decisions">решение 3</a>). Ошибки приходят в одном виде: <code>{"error": {"code": "invalid_rule", "message": "…"}}</code>.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Ответ</th><th>Код в теле</th><th>Когда</th></tr></thead>
+      <tbody>
+        <tr><td><code>400</code></td><td><code>bad_request</code></td><td>Тело не разбирается, пустой <code>device</code></td></tr>
+        <tr><td><code>400</code></td><td><code>invalid_rule</code></td><td>Правило не прошло проверку; сообщение начинается с названия поля</td></tr>
+        <tr><td><code>401</code></td><td><code>unauthorized</code></td><td>Нет пароля или токена, либо он неверный или не того уровня</td></tr>
+        <tr><td><code>404</code></td><td class="nowrap"><code>not_found</code>, <code>no_data</code>, <code>device_not_found</code>, <code>rule_not_found</code></td><td>Неизвестный адрес; данных ещё нет; нет такого датчика; нет такого правила</td></tr>
+        <tr><td><code>405</code></td><td><code>method_not_allowed</code></td><td>Адрес есть, метод не тот</td></tr>
+        <tr><td><code>413</code></td><td><code>payload_too_large</code></td><td>Тело больше предела: 64 КБ для пакета, 4 КБ для правила</td></tr>
+        <tr><td><code>503</code></td><td><code>database_unavailable</code></td><td>База не ответила или исчерпан её суточный лимит</td></tr>
+        <tr><td><code>500</code></td><td><code>internal</code></td><td>Ошибка в самом сервисе; подробности только в его журнале</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Последние значения</h3>
+  <p class="req">GET /v1/latest</p>
+<pre><code>{
+  "device": {
+    "id": "aqm-01",
+    "location": "room",
+    "firmware": "1.0.0",
+    "last_seen": 1796212357,
+    "online": true
+  },
+  "ts": 1796212340,
+  "age_s": 17,
+  "values": {
+    "temperature_celsius": 21.4,
+    "humidity_percent": 41.2,
+    "pm2_5_mass": 48.2,
+    "pm10_mass": 52.0,
+    "wifi_rssi": -58
+  },
+  "alerts": [
+    { "rule_id": 1, "title": "PM2.5 высокий", "state": "firing", "since": 1796211900, "value": 48.2 }
+  ]
+}</code></pre>
+  <p>Датчик считается на связи (<code>online</code>), пока последнему пакету не больше 150 секунд, то есть трёх интервалов отправки. В <code>values</code> приходят все метрики последнего пакета, в примере показана часть. Виджету достаточно одного поля, например <code>values.pm2_5_mass</code>. Время везде в секундах Unix, UTC.</p>
+
+  <h3>История <span class="tag s2">этап 2</span></h3>
+  <p class="req">GET /v1/series?metrics=pm2_5_mass,temperature_celsius&amp;from=1796126400&amp;to=1796212800&amp;step=auto</p>
+<pre><code>{
+  "device": "aqm-01",
+  "from": 1796126400,
+  "to": 1796212800,
+  "step_s": 300,
+  "ts": [1796126400, 1796126700, 1796127000],
+  "series": {
+    "pm2_5_mass":          { "avg": [3.1, 3.4, null],   "min": [2.8, 3.0, null],   "max": [3.6, 4.2, null] },
+    "temperature_celsius": { "avg": [21.4, 21.4, null], "min": [21.3, 21.4, null], "max": [21.5, 21.5, null] }
+  }
+}</code></pre>
+  <p>Значения идут столбцами, по одному числу на каждую отметку из <code>ts</code>; <code>null</code> означает, что данных за этот интервал нет. Шаг <code>auto</code> выбирает самый мелкий из тех, что укладываются в пределы:</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Шаг</th><th>Откуда данные</th><th class="num">Период не длиннее</th><th class="num">Читается строк, не больше</th><th class="num">Точек в ответе</th></tr></thead>
+      <tbody>
+        <tr><td><code>raw</code>, 50 секунд</td><td><code>samples</code></td><td class="num">6 часов</td><td class="num">432</td><td class="num">432</td></tr>
+        <tr><td><code>5m</code></td><td><code>samples</code>, усреднение на лету</td><td class="num">48 часов</td><td class="num">3&nbsp;456</td><td class="num">576</td></tr>
+        <tr><td><code>1h</code></td><td><code>samples_hourly</code></td><td class="num">30 суток</td><td class="num">2&nbsp;160</td><td class="num">720</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Дольше 30 суток данные не хранятся, поэтому шага крупнее часа нет. Запрос за пределами этих рамок получает ошибку <code>422</code> с объяснением, а не выполняется дорого.</p>
+</section>
+
+<section id="db">
+  <h2>База данных</h2>
+  <figure>
+    <div class="fig-box">
+      <svg viewBox="0 0 1000 388" role="img" aria-label="Связи таблиц: samples, samples_hourly и alert_state ссылаются на devices; alert_state и alert_events ссылаются на alert_rules">
+        <defs>
+          <marker id="f2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+
+        <rect class="b" x="20" y="20" width="260" height="118" rx="6"/>
+        <text class="tmb" x="34" y="43">samples</text>
+        <line class="ln thin" x1="20" y1="54" x2="280" y2="54"/>
+        <text class="ts" x="34" y="74">device_id, ts — ключ</text>
+        <text class="ts" x="34" y="92">17 столбцов метрик</text>
+        <text class="ts" x="34" y="110">extra — неизвестные метрики, JSON</text>
+        <text class="ts" x="34" y="128">1 строка на пакет</text>
+
+        <rect class="b" x="370" y="20" width="260" height="118" rx="6"/>
+        <text class="tmb" x="384" y="43">devices</text>
+        <line class="ln thin" x1="370" y1="54" x2="630" y2="54"/>
+        <text class="ts" x="384" y="74">id — ключ</text>
+        <text class="ts" x="384" y="92">device_key — имя из пакета</text>
+        <text class="ts" x="384" y="110">location, firmware</text>
+        <text class="ts" x="384" y="128">last_seen, last_ts</text>
+
+        <rect class="b" x="720" y="20" width="260" height="118" rx="6"/>
+        <text class="tmb" x="734" y="43">alert_rules</text>
+        <line class="ln thin" x1="720" y1="54" x2="980" y2="54"/>
+        <text class="ts" x="734" y="74">id — ключ</text>
+        <text class="ts" x="734" y="92">kind, metric, op</text>
+        <text class="ts" x="734" y="110">fire_at, clear_at, hold_s</text>
+        <text class="ts" x="734" y="128">title, priority, enabled</text>
+
+        <rect class="b2" x="20" y="250" width="260" height="118" rx="6"/>
+        <text class="tmb" x="34" y="273">samples_hourly</text>
+        <text class="ts tl" x="266" y="273" text-anchor="end">этап 2</text>
+        <line class="ln thin" x1="20" y1="284" x2="280" y2="284"/>
+        <text class="ts" x="34" y="304">device_id, ts, stat — ключ</text>
+        <text class="ts" x="34" y="322">stat: avg, min или max</text>
+        <text class="ts" x="34" y="340">те же 17 столбцов</text>
+        <text class="ts" x="34" y="358">3 строки в час</text>
+
+        <rect class="b" x="370" y="250" width="260" height="100" rx="6"/>
+        <text class="tmb" x="384" y="273">alert_state</text>
+        <line class="ln thin" x1="370" y1="284" x2="630" y2="284"/>
+        <text class="ts" x="384" y="304">rule_id, device_id — ключ</text>
+        <text class="ts" x="384" y="322">state, since, value, fired_at</text>
+        <text class="ts" x="384" y="340">строка на пару правило–датчик</text>
+
+        <rect class="b" x="720" y="250" width="260" height="118" rx="6"/>
+        <text class="tmb" x="734" y="273">alert_events</text>
+        <line class="ln thin" x1="720" y1="284" x2="980" y2="284"/>
+        <text class="ts" x="734" y="304">id — ключ</text>
+        <text class="ts" x="734" y="322">rule_id, device_id, ts</text>
+        <text class="ts" x="734" y="340">kind: fired или resolved</text>
+        <text class="ts" x="734" y="358">sent_at, attempts, send_error</text>
+
+        <line class="ln" x1="280" y1="79" x2="370" y2="79" marker-end="url(#f2a)"/>
+        <text class="tm ts" x="325" y="71" text-anchor="middle">device_id</text>
+
+        <polyline class="ln" points="280,309 325,309 325,110 370,110" marker-end="url(#f2a)"/>
+        <text class="tm ts" x="333" y="200">device_id</text>
+
+        <line class="ln" x1="500" y1="250" x2="500" y2="138" marker-end="url(#f2a)"/>
+        <text class="tm ts" x="508" y="200">device_id</text>
+
+        <polyline class="ln" points="630,300 675,300 675,110 720,110" marker-end="url(#f2a)"/>
+        <text class="tm ts" x="683" y="200">rule_id</text>
+
+        <line class="ln" x1="850" y1="250" x2="850" y2="138" marker-end="url(#f2a)"/>
+        <text class="tm ts" x="858" y="200">rule_id</text>
+      </svg>
+    </div>
+    <figcaption>Стрелка идёт от ссылки к таблице, на которую она указывает. Всё держится на двух таблицах, <code>devices</code> и <code>alert_rules</code>. Пунктиром обведена таблица второго этапа; ещё одна таблица второго этапа, <code>push_devices</code>, на схеме не показана.</figcaption>
+  </figure>
+
+  <h3>Почему одна широкая строка на пакет</h3>
+  <p>Главное ограничение бесплатного тарифа — 100&nbsp;000 записанных строк в сутки. Когда лимит исчерпан, перестают работать все запросы к базе, в том числе приём. Строка на каждую метрику дала бы около 29&nbsp;000 записей в сутки с одного датчика. Одна строка на пакет даёт 1&nbsp;728.</p>
+  <p>Цена этого решения: чтобы новая метрика получила свой столбец, нужна одна миграция. До неё значения не теряются, они лежат в <code>extra</code>.</p>
+
+  <h3 id="retention">Хранение: не дольше 30 дней</h3>
+  <p>Раз в час задача по расписанию удаляет из <code>samples</code> и <code>alert_events</code> всё, что старше 30 дней. За 30 дней набирается 51&nbsp;840 строк. Это около 7,4 МБ, или 1,5 % от лимита в 500 МБ.</p>
+  <p>Размер перестал быть ограничением. D1 считает не байты, а строки, записанные и прочитанные за сутки. Поэтому каждую оптимизацию размера я оцениваю по тому, сколько сложности она добавляет.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Вариант</th><th>Подробные строки, шаг 50 с</th><th>Часовые агрегаты</th><th class="num">Всего строк</th><th class="num">Размер, оценка</th><th>Особенности</th></tr></thead>
+      <tbody>
+        <tr><td><span class="rec">Одна таблица, предлагаю</span></td><td>30 дней</td><td>на этапе 2, только для графиков</td><td class="num">51&nbsp;840</td><td class="num">≈ 7,4 МБ</td><td>Самый простой; любой день месяца виден в полной детализации</td></tr>
+        <tr><td>Поменьше</td><td>7 дней</td><td>30 дней, нужны с этапа 1</td><td class="num">14&nbsp;256</td><td class="num">≈ 3 МБ</td><td>Старше недели остаются только среднее, минимум и максимум за час; свёртка и очистка нужны сразу</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Во втором варианте подробные строки удаляются только после того, как их час свёрнут. Иначе пропущенный запуск расписания терял бы данные.</p>
+
+  <h3>Партиции</h3>
+  <p>В SQLite, на котором построена D1, разделов таблиц нет. То, ради чего их обычно заводят, здесь даёт ключ <code>(device_id, ts)</code> в таблице <code>WITHOUT ROWID</code>: строки физически лежат по порядку времени, отдельного индекса нет, а старые данные удаляются одним запросом по диапазону.</p>
+  <p>Ручные разделы, по таблице на каждый день, я отбросил. D1 разрешает склеивать через <code>UNION</code> не больше 5 запросов, поэтому график за месяц пришлось бы собирать по частям, а каждая новая метрика потребовала бы менять все таблицы разом. Выигрыш при этом около 1&nbsp;728 удалений в сутки, меньше 2 % лимита записи.</p>
+
+  <h3>Что ещё можно ужать и стоит ли</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Приём</th><th>Что даёт</th><th>Чем платим</th><th>Вывод</th></tr></thead>
+      <tbody>
+        <tr><td>Целые вместо дробных: значение, умноженное на 10 или 100</td><td>Дробное число занимает 8 байт, целое до 32&nbsp;767 занимает 2. Строка короче примерно втрое, экономия около 6 МБ</td><td>Значения в базе теряют естественные единицы; ошибка в множителе даёт тихую ошибку в 10 раз</td><td>Не предлагаю</td></tr>
+        <tr><td>Не хранить ненужные метрики</td><td>8 байт на метрику в каждой строке. Без пяти счётных концентраций частиц экономия около 2 МБ</td><td>Этих значений не будет в истории</td><td>Скажите, если какие-то метрики в истории не нужны</td></tr>
+        <tr><td>Час в одной строке-блоке</td><td>Строк в 72 раза меньше</td><td>Усреднение переезжает из базы в Worker с его лимитом 10 мс; в данные нельзя заглянуть обычным SQL</td><td>Не предлагаю</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Схема</h3>
+<pre><code>-- этап 1 ---------------------------------------------------------------
+-- Всё, что старше 30 дней, удаляется по расписанию: samples, alert_events,
+-- а на этапе 2 и samples_hourly.
+
+CREATE TABLE devices (
+  id          INTEGER PRIMARY KEY,
+  device_key  TEXT    NOT NULL UNIQUE,   -- device_id из пакета
+  location    TEXT,
+  firmware    TEXT,                      -- service.version из пакета
+  first_seen  INTEGER NOT NULL,          -- часы сервера, секунды Unix
+  last_seen   INTEGER NOT NULL,          -- часы сервера: последний принятый пакет
+  last_ts     INTEGER NOT NULL           -- время самого нового измерения
+);
+
+CREATE TABLE samples (
+  device_id   INTEGER NOT NULL REFERENCES devices(id),
+  ts          INTEGER NOT NULL,          -- время измерения, секунды Unix, UTC
+  temperature_celsius    REAL,           -- °C
+  humidity_percent       REAL,           -- %
+  pm1_0_mass             REAL,           -- µg/m³
+  pm2_5_mass             REAL,
+  pm4_0_mass             REAL,
+  pm10_mass              REAL,
+  pm0_5_count            REAL,           -- частиц на см³
+  pm1_0_count            REAL,
+  pm2_5_count            REAL,
+  pm4_0_count            REAL,
+  pm10_count             REAL,
+  typical_particle_size  REAL,           -- µm
+  sps30_fan_cleaning_age REAL,           -- часы
+  sps30_device_status    REAL,           -- 0 = норма; сумма флагов 1, 2, 4
+  case_fan_speed         REAL,           -- об/мин
+  wifi_rssi              REAL,           -- dBm
+  heap_free              REAL,           -- байты
+  extra       TEXT,                      -- JSON с метриками, которых нет в схеме
+  PRIMARY KEY (device_id, ts)
+) WITHOUT ROWID;
+
+CREATE TABLE alert_rules (
+  id          INTEGER PRIMARY KEY,
+  device_id   INTEGER REFERENCES devices(id),          -- пусто = все датчики
+  kind        TEXT    NOT NULL CHECK (kind IN ('threshold', 'offline', 'missing')),
+  metric      TEXT,                                    -- для threshold и missing
+  op          TEXT    CHECK (op IN ('gt', 'lt')),      -- выше или ниже порога
+  fire_at     REAL,                                    -- порог срабатывания
+  clear_at    REAL,                                    -- порог возврата в норму
+  hold_s      INTEGER NOT NULL,                        -- сколько секунд условие должно держаться
+  title       TEXT    NOT NULL,
+  priority    TEXT    NOT NULL DEFAULT 'normal'        -- громкость уведомления
+              CHECK (priority IN ('quiet', 'normal', 'high')),
+  enabled     INTEGER NOT NULL DEFAULT 1,
+  updated_at  INTEGER NOT NULL
+);
+
+CREATE TABLE alert_state (
+  rule_id     INTEGER NOT NULL REFERENCES alert_rules(id),
+  device_id   INTEGER NOT NULL REFERENCES devices(id),
+  state       TEXT    NOT NULL CHECK (state IN ('ok', 'pending', 'firing', 'clearing')),
+  since       INTEGER NOT NULL,          -- когда началось текущее состояние
+  value       REAL,                      -- значение в момент перехода в это состояние
+  fired_at    INTEGER,                   -- когда правило сработало; задано, пока оно firing или clearing
+  PRIMARY KEY (rule_id, device_id)
+) WITHOUT ROWID;
+
+CREATE TABLE alert_events (
+  id           INTEGER PRIMARY KEY,
+  rule_id      INTEGER NOT NULL,
+  device_id    INTEGER NOT NULL,
+  ts           INTEGER NOT NULL,
+  kind         TEXT    NOT NULL CHECK (kind IN ('fired', 'resolved')),
+  value        REAL,
+  title        TEXT    NOT NULL,         -- заголовок уведомления на момент события
+  message      TEXT    NOT NULL,         -- текст уведомления на момент события
+  priority     TEXT    NOT NULL          -- громкость на момент события
+               CHECK (priority IN ('quiet', 'normal', 'high')),
+  sent_at      INTEGER,                  -- когда Pushover принял сообщение; пусто = ещё не принял
+  attempts     INTEGER NOT NULL DEFAULT 0,
+  send_error   TEXT                      -- причина отказа; если задана, повторов нет
+);
+
+-- этап 2 ---------------------------------------------------------------
+
+-- Нужна только затем, чтобы длинные графики читали мало строк.
+CREATE TABLE samples_hourly (
+  device_id   INTEGER NOT NULL REFERENCES devices(id),
+  ts          INTEGER NOT NULL,          -- начало часа
+  stat        TEXT    NOT NULL CHECK (stat IN ('avg', 'min', 'max')),
+  n           INTEGER NOT NULL,          -- сколько измерений вошло в час
+  -- те же 17 столбцов метрик, что в samples
+  PRIMARY KEY (device_id, ts, stat)
+) WITHOUT ROWID;
+
+CREATE TABLE push_devices (
+  token       TEXT PRIMARY KEY,          -- токен телефона от APNs
+  environment TEXT NOT NULL,             -- sandbox или production
+  bundle_id   TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  last_ok_at  INTEGER
+);</code></pre>
+
+  <h3>Запас по лимитам бесплатного тарифа</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Ресурс</th><th class="num">Лимит</th><th class="num">Наша оценка</th><th>Из чего складывается</th></tr></thead>
+      <tbody>
+        <tr><td>Запросы к Worker</td><td class="num">100&nbsp;000 в сутки</td><td class="num">≈ 2&nbsp;300</td><td>1&nbsp;728 пакетов, 288 запусков расписания, запросы телефона</td></tr>
+        <tr><td>Записанные строки</td><td class="num">100&nbsp;000 в сутки</td><td class="num">≈ 3&nbsp;500 первые 30 дней<br>≈ 5&nbsp;300 потом</td><td>Строка измерения и обновление времени связи на каждый пакет; с 30-го дня добавляется удаление старых строк, 1&nbsp;728 в сутки</td></tr>
+        <tr><td>Прочитанные строки</td><td class="num">5&nbsp;000&nbsp;000 в сутки</td><td class="num">до ≈ 90&nbsp;000 без графиков</td><td>Около 15 строк на приём. Запуск расписания читает правила, состояния и до 200 последних событий. Удаление старых строк читает вдвое больше, чем удаляет. Каждый запрос истории добавит до 3&nbsp;456</td></tr>
+        <tr><td>Размер базы</td><td class="num">500 МБ</td><td class="num">≈ 7,4 МБ, дальше не растёт</td><td>51&nbsp;840 строк за 30 дней по 142 байта. Размер измерен в SQLite на строках с правдоподобными значениями всех 17 метрик</td></tr>
+        <tr><td>Обращения к базе за вызов</td><td class="num">50</td><td class="num">2–3 на приём<br>до 25 на запуск расписания</td><td>Приём: чтение правил и одна общая запись. Расписание: 3–5 обращений и по два на каждое из не более чем 10 сообщений</td></tr>
+        <tr><td>Задачи по расписанию</td><td class="num">5</td><td class="num">1</td><td>Одна задача раз в 5 минут делает все проверки</td></tr>
+        <tr><td>Процессор на запрос</td><td class="num">10 мс</td><td class="num">обычно 2–5 мс<br>до 42 мс на свежем экземпляре</td><td>Измерено на Cloudflare 2 декабря 2026 (<a href="#cpu">таблица замеров</a>). Часть запросов выше лимита; Cloudflare их пока не отклоняет</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Через 30 дней база выходит на постоянный размер: за сутки удаляется столько же строк, сколько приходит.</p>
+</section>
+
+<section id="alerts">
+  <h2>Уведомления</h2>
+  <figure>
+    <div class="fig-box">
+      <svg viewBox="0 0 900 310" role="img" aria-label="Состояния правила: ok, pending, firing, clearing. Уведомление уходит при переходе в firing и при возврате из clearing в ok">
+        <defs>
+          <marker id="f3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+
+        <rect class="b" x="40" y="40" width="160" height="60" rx="14"/>
+        <text class="tmb" x="120" y="66" text-anchor="middle">ok</text>
+        <text class="ts" x="120" y="85" text-anchor="middle">всё в норме</text>
+
+        <rect class="b" x="350" y="40" width="160" height="60" rx="14"/>
+        <text class="tmb" x="430" y="66" text-anchor="middle">pending</text>
+        <text class="ts" x="430" y="85" text-anchor="middle">ждём подтверждения</text>
+
+        <rect class="bf" x="700" y="40" width="160" height="60" rx="14"/>
+        <text class="tmb" x="780" y="66" text-anchor="middle">firing</text>
+        <text class="ts" x="780" y="85" text-anchor="middle">правило сработало</text>
+
+        <rect class="b" x="350" y="220" width="160" height="60" rx="14"/>
+        <text class="tmb" x="430" y="246" text-anchor="middle">clearing</text>
+        <text class="ts" x="430" y="265" text-anchor="middle">ждём возврата</text>
+
+        <line class="ln" x1="200" y1="60" x2="350" y2="60" marker-end="url(#f3a)"/>
+        <text class="ts" x="275" y="51" text-anchor="middle">значение за fire_at</text>
+
+        <line class="ln" x1="350" y1="82" x2="200" y2="82" marker-end="url(#f3a)"/>
+        <text class="ts" x="275" y="99" text-anchor="middle">вернулось раньше</text>
+
+        <line class="ln" x1="510" y1="70" x2="700" y2="70" marker-end="url(#f3a)"/>
+        <text class="ts" x="605" y="61" text-anchor="middle">держится hold_s</text>
+        <text class="ts ta" x="605" y="89" text-anchor="middle">уведомление: сработало</text>
+
+        <polyline class="ln" points="768,100 768,243 510,243" marker-end="url(#f3a)"/>
+        <text class="ts" x="639" y="234" text-anchor="middle">значение за clear_at</text>
+
+        <polyline class="ln" points="510,262 792,262 792,100" marker-end="url(#f3a)"/>
+        <text class="ts" x="651" y="279" text-anchor="middle">снова хуже clear_at</text>
+
+        <polyline class="ln" points="350,250 120,250 120,100" marker-end="url(#f3a)"/>
+        <text class="ts" x="235" y="241" text-anchor="middle">держится hold_s</text>
+        <text class="ts ta" x="235" y="268" text-anchor="middle">уведомление: в норме</text>
+      </svg>
+    </div>
+    <figcaption>После срабатывания между <code>fire_at</code> и <code>clear_at</code> состояние не меняется. Короткий всплеск не доживает до <code>hold_s</code>: если значение вернулось ниже <code>fire_at</code> раньше, отсчёт начинается заново. Поэтому значение, которое колеблется около порога, не засыпает уведомлениями: их всегда два на одно событие.</figcaption>
+  </figure>
+
+  <h3>Три типа правил</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Тип</th><th>Условие</th><th>Когда проверяется</th></tr></thead>
+      <tbody>
+        <tr><td><code>threshold</code></td><td>Значение метрики за порогом <code>fire_at</code> дольше <code>hold_s</code> секунд</td><td>При каждом пакете</td></tr>
+        <tr><td><code>offline</code></td><td>От датчика нет пакетов дольше <code>hold_s</code> секунд</td><td>По расписанию, раз в 5 минут</td></tr>
+        <tr><td><code>missing</code></td><td>Датчик на связи, но метрики нет в пакетах дольше <code>hold_s</code> секунд: сенсор перестал отвечать</td><td>По расписанию, раз в 5 минут</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>У правил <code>offline</code> и <code>missing</code> промежуточных состояний нет: время ожидания уже заложено в само условие. Оно не может быть меньше 150 секунд, то есть трёх интервалов отправки. Из-за шага расписания эти правила срабатывают с опозданием до 5 минут, а о возвращении датчика на связь сервис сообщает сразу, с первым же пакетом. Пока датчик молчит, правила <code>missing</code> не срабатывают: сообщает только <code>offline</code>.</p>
+  <p>Пределы: <code>hold_s</code> до недели, а у правил <code>missing</code> до часа. Пока метрики нет, расписание на каждом запуске читает строки за это время, около <code>hold_s / 50</code> на датчик, и недельное ожидание съело бы суточный лимит чтения. Название правила — до 242 символов: к нему добавляется пометка «: прошло», а заголовок в Pushover ограничен 250.</p>
+  <p>Если правило выключить, удалить или поменять в нём тип, метрику или датчик, его состояние сбрасывается без уведомления. Правка порогов, времени, названия и громкости состояние сохраняет.</p>
+
+  <h3 id="rules">Правила, которые вы утвердили</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Правило</th><th>Тип</th><th>Срабатывает</th><th>Снимается</th><th>Громкость</th></tr></thead>
+      <tbody>
+        <tr><td>PM2.5 высокий</td><td><code>threshold</code></td><td><code>pm2_5_mass</code> выше 35 µg/m³ дольше 5 минут</td><td>ниже 25 µg/m³</td><td><code>normal</code></td></tr>
+        <tr><td>Датчик молчит</td><td><code>offline</code></td><td>нет пакетов дольше 10 минут</td><td>пришёл пакет</td><td><code>quiet</code></td></tr>
+        <tr><td>Сенсор частиц не отвечает</td><td><code>missing</code></td><td><code>pm2_5_mass</code> отсутствует дольше 10 минут</td><td>значение вернулось</td><td><code>quiet</code></td></tr>
+        <tr><td>SPS30 неисправен</td><td><code>threshold</code></td><td><code>sps30_device_status</code> больше 0 дольше 5 минут</td><td>значение вернулось к 0</td><td><code>quiet</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Правил для PM10, температуры и влажности нет. Все четыре правила заведены в базе 3 декабря 2026, после того как Pushover принял тестовое уведомление. Они относятся ко всем датчикам.</p>
+  <p>Для ориентира: рекомендация ВОЗ 2021 года — 15 µg/m³ для PM2.5 и 45 µg/m³ для PM10. Это средние за сутки, а не мгновенные значения, поэтому напрямую в порог они не переносятся.</p>
+
+  <h3 id="pushover">Канал: Pushover</h3>
+  <p>Уведомления уходят через Pushover. На каждое событие сервис делает один запрос <code>POST https://api.pushover.net/1/messages.json</code>, а Pushover доставляет пуш в своё приложение на iPhone. Приложение стоит 4,99 $ разово, первые 30 дней бесплатны, подписки нет.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Поле запроса</th><th>Что в нём</th><th>Пример</th></tr></thead>
+      <tbody>
+        <tr><td><code>title</code></td><td>Название правила; при возврате в норму с пометкой</td><td>«PM2.5 высокий», «PM2.5 высокий: прошло»</td></tr>
+        <tr><td><code>message</code></td><td>Значение и длительность</td><td>«48,2 µg/m³, держится 5 минут», «Сейчас 11,3 µg/m³, длилось 42 минуты»</td></tr>
+        <tr><td><code>timestamp</code></td><td>Время события, а не отправки: повторённое сообщение может прийти на час позже</td><td class="nowrap"><code>1796211900</code></td></tr>
+        <tr><td><code>priority</code></td><td>Громкость из правила</td><td class="nowrap"><code>-1</code>, <code>0</code> или <code>1</code></td></tr>
+        <tr><td class="nowrap"><code>token</code>, <code>user</code></td><td>Токен приложения и ваш ключ пользователя из секретов сервиса</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Для правила «Датчик молчит» текст такой: «Последний пакет 12 минут назад», а при возврате «Снова на связи, молчал 47 минут». Для правила «Сенсор частиц не отвечает»: «Метрики pm2_5_mass нет в пакетах уже 12 минут» и «Метрика pm2_5_mass снова в пакетах, пропадала 47 минут». Каждое событие записывается в <code>alert_events</code>, так что журнал можно будет показать в приложении.</p>
+
+  <h3>Громкость</h3>
+  <p>У каждого правила есть поле <code>priority</code> с тремя уровнями.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Уровень</th><th class="num">В Pushover</th><th>Как приходит</th></tr></thead>
+      <tbody>
+        <tr><td><code>quiet</code></td><td class="num">-1</td><td>Без звука и вибрации, уведомление на экране появляется</td></tr>
+        <tr><td><code>normal</code></td><td class="num">0</td><td>Звук и вибрация по настройкам телефона; в тихие часы, заданные в Pushover, приходит как <code>quiet</code></td></tr>
+        <tr><td><code>high</code></td><td class="num">1</td><td>Обходит тихие часы Pushover; звук и вибрация, если они включены на телефоне; выделено красным</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Сообщение о возврате в норму всегда уходит как <code>quiet</code>. Аварийный уровень Pushover, с повтором до подтверждения, в дизайн не входит: ему нужны параметры повтора и учёт подтверждений.</p>
+
+  <h3>Отправка и повтор</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Ответ Pushover</th><th>Что делает сервис</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>200</code></td><td>Сообщение принято в очередь Pushover; в событие записывается <code>sent_at</code></td></tr>
+        <tr><td class="nowrap"><code>5xx</code> или нет ответа</td><td>Повтор по расписанию раз в 5 минут, пока событию меньше часа</td></tr>
+        <tr><td class="nowrap"><code>4xx</code>, включая <code>429</code></td><td>Не повторяется; причина записывается в <code>send_error</code> и видна в <code>GET /v1/alerts</code>. Код <code>429</code> значит, что исчерпана месячная квота</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>Первая попытка идёт сразу после ответа датчику. Событие, которое создало расписание, отправляется в том же запуске.</li>
+    <li>За один запуск расписание отправляет не больше 10 сообщений, старые первыми, и останавливается на первом непринятом.</li>
+    <li>Событие моложе двух минут расписание не трогает: его ещё может отправлять приём.</li>
+    <li>Перед каждой попыткой отправитель отмечает событие за собой, увеличивая <code>attempts</code>. Второй отправитель видит чужую отметку и пропускает событие.</li>
+    <li>Остаётся одно узкое место. Если запуск расписания прочитал событие, пока другой отправитель ждал ответа Pushover, повтор может уйти дважды. Для этого нужны два отправителя с разницей в секунды; цена — одно лишнее уведомление.</li>
+  </ul>
+  <p>Повторять запрос после <code>4xx</code> Pushover запрещает и может временно заблокировать адрес отправителя. Ответ <code>200</code> значит только то, что сообщение принято; дошло ли оно до телефона, сервис не знает.</p>
+  <p>Ограничения Pushover: текст до 1024 символов, заголовок до 250, бесплатно 10&nbsp;000 сообщений в месяц на аккаунт. На одно событие уходит два сообщения.</p>
+  <p>При настройке понадобятся приложение Pushover на iPhone и приложение, зарегистрированное на pushover.net: оно даёт токен.</p>
+</section>
+
+<section id="stages">
+  <h2>Этапы</h2>
+  <div class="stages">
+    <div class="stage">
+      <h3><span class="tag s1">этап 1</span> Бэкенд и готовые приложения</h3>
+      <ul>
+        <li>Приём пакетов и таблицы <code>devices</code>, <code>samples</code>, <code>alert_*</code>.</li>
+        <li>Чтение: <code>/v1/latest</code>, <code>/v1/alerts</code>, правила.</li>
+        <li>Расписание: проверка тишины, повтор уведомлений после сбоя Pushover, удаление всего, что старше 30 дней.</li>
+        <li>Уведомления через Pushover.</li>
+        <li>Виджет на телефоне через AnyMetrics.</li>
+        <li>Прошивка: новый адрес, логин, пароль и проверка сертификата по набору корней, встроенному в ядро ESP32.</li>
+        <li>Тест разбора пакета на том же эталонном файле <code>test/otlp_payload_golden.json</code>, которым проверяется прошивка.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <h3><span class="tag s2">этап 2</span> Своё приложение</h3>
+      <ul>
+        <li>История: <code>/v1/series</code>, <code>/v1/metrics</code> и часовые агрегаты, чтобы длинные графики читали мало строк.</li>
+        <li>Приложение на SwiftUI с графиками и виджетом.</li>
+        <li>Пуши через APNs и регистрация телефона. Нужна Apple Developer Program, 99 $ в год. Если Pushover устраивает, этот пункт можно пропустить.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="firmware">
+  <h2>Что меняется в прошивке</h2>
+  <ul>
+    <li>Три значения: адрес сервера, логин и пароль.</li>
+    <li>Проверка сертификата: прошивка доверяет набору корневых сертификатов, встроенному в ядро ESP32, а не одному закреплённому корню (<a href="#decisions">решение 8</a>). Файл <code>grafana_ca.h</code> с корнем Grafana оставлен в проекте и не подключён.</li>
+    <li>Адрес сервера задан не в <code>secrets.h</code>, а константой <code>GRAFANA_ENDPOINT</code> в <code>config.cpp</code>.</li>
+    <li>Формат пакета, путь <code>/otlp/v1/metrics</code> и способ авторизации остаются прежними, код сборки пакета не трогаем.</li>
+    <li>Правило перезагрузки меняется по <a href="#decisions">решению 5</a>: если сервер ответил, пусть и ошибкой, датчик не перезагружается. Перезагрузка остаётся в двух случаях: 30 минут нет вообще никакого ответа, или сервер отвечает, но за 24 часа не принял ни одного пакета. Второй случай — страховка от сбоя на самом датчике.</li>
+    <li>Датчик ждёт ответ 5 секунд. Поэтому при недоступной базе сервис отвечает 503 быстро, не дожидаясь её.</li>
+    <li>Названия с «Grafana» в коде можно переименовать позже, на работу они не влияют.</li>
+    <li>Прошивка собрана под обе платы без предупреждений (<code>arduino-cli</code> взят через Nix) и 2 декабря 2026 залита в XIAO ESP32-C6. Для этой платы она занимает 96&nbsp;% места под программу. Вместе с новым адресом на плату впервые попали правило перезагрузки и код вентилятора корпуса.</li>
+    <li>Найдено при прошивке и исправлено 3 декабря 2026: если открыть журнал датчика через USB и закрыть его, ближайший цикл датчика зависал. Так было три раза из трёх: дважды на 50–60 секунд, один раз до сторожевого таймера (180 секунд) с перезагрузкой. Причина в ядре ESP32: пока кабель подключён, а компьютер перестал читать порт, каждая запись в журнал ждала до 2 секунд. После перезагрузки порт никто не открывал, и датчик прислал 60 пакетов подряд за 50 минут, без пропусков. Причину той перезагрузки я не подтвердил.</li>
+    <li>Исправление: ожидание записи в порт ограничено 1 мс на попытку (<code>Serial.setTxTimeoutMs</code> в <code>setup()</code>), одна запись ждёт не дольше 20 мс. Проверено дважды: открыть порт, читать 75 секунд, закрыть. Пакеты после закрытия шли с шагом 52–55 секунд, перезагрузок и пропусков не было, журнал за цикл пришёл целиком. Цена: пока плата подключена к компьютеру и порт никто не читает, цикл длится около 54 секунд вместо 50.</li>
+  </ul>
+</section>
+
+<section id="status">
+  <h2>Состояние сборки</h2>
+  <p>Сервис выложен в Cloudflare 2 декабря 2026 и принимает данные настоящего датчика. Все команды и проверки расписаны в <code>backend/README.md</code>.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Часть</th><th>Состояние</th><th>Чем проверено</th></tr></thead>
+      <tbody>
+        <tr><td>Код: разбор пакета, правила, Worker</td><td>готово</td><td>508 тестов и сквозной набор на локальном сервере с заглушками Pushover и Grafana: 356 проверок</td></tr>
+        <tr><td>База D1 <code>aqm</code></td><td>создана, миграция применена</td><td>Регион — Восточная Европа. Таблицы <code>WITHOUT ROWID</code> и <code>RETURNING</code> внутри группы запросов на настоящем D1 работают</td></tr>
+        <tr><td>Worker <code>aqm-worker</code></td><td>выложен, версия с оптимизацией</td><td>На живом адресе: 21 проверка доступа и ответов, срабатывание и снятие пробного правила, запуски расписания, удаление старых строк. Без секретов сервис был закрыт на всех адресах, кроме <code>/healthz</code></td></tr>
+        <tr><td>Секреты доступа</td><td>заданы</td><td>Три секрета лежат в связке ключей macOS (служба <code>aqm-worker</code>) и загружены в Cloudflare. На экран и в файлы они не выводились</td></tr>
+        <tr><td>Замеры и оптимизация</td><td>сделано</td><td>Набор замеров в <code>backend</code> (<code>npm run bench*</code>) и сравнение двух версий на Cloudflare, таблица ниже</td></tr>
+        <tr><td>Прошивка</td><td>залита в плату</td><td>Датчик получает ответ 200, <code>/v1/latest</code> отдаёт его 17 значений, оба сенсора найдены. В первые 13 минут пропало 6 пакетов и датчик один раз перезагрузился: это вызвал я, читая его журнал через USB (<a href="#firmware">пояснение</a>). Следующие 50 минут — 60 пакетов подряд без пропусков. 3 декабря залито исправление этого зависания, проверено двумя чтениями журнала</td></tr>
+        <tr><td>Pushover</td><td>подключён</td><td>3 декабря 2026 ключи загружены в сервис, тестовое уведомление Pushover принял (ответ 200), и оно пришло на телефон</td></tr>
+        <tr><td>Правила тревог</td><td>заведены</td><td>Четыре правила в базе с 3 декабря 2026 (<a href="#rules">список</a>). Правило «Датчик молчит» уже срабатывало и закрылось при возвращении датчика</td></tr>
+        <tr><td>Пересылка в Grafana</td><td>включена</td><td>6 декабря 2026 три секрета (<code>GRAFANA_ENDPOINT</code>, <code>GRAFANA_USERNAME</code>, <code>GRAFANA_PASSWORD</code>) загружены в сервис; живые пакеты датчика уходят в Grafana Cloud без предупреждений в журнале, процессор 4–6 мс</td></tr>
+        <tr><td>Доступ снаружи</td><td>проверен, две находки</td><td>Без секрета и с неверным секретом все адреса, кроме <code>/healthz</code>, отвечают 401; токен чтения не проходит на правила и на приём пакетов. Найдено: сервис отвечает и по обычному HTTP, без перенаправления на HTTPS; у двух загруженных версий есть свои публичные адреса, они требуют тех же секретов. Ограничения частоты запросов нет. Исправление предложено, не сделано</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="cpu">Процессорное время на Cloudflare</h3>
+  <p>Лимит бесплатного тарифа — 10 мс процессорного времени на запрос и на запуск расписания. Обе версии кода измерены одной процедурой на пробном устройстве; время взято из журнала Cloudflare, оно в целых миллисекундах.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Что</th><th>До оптимизации</th><th>После</th></tr></thead>
+      <tbody>
+        <tr><td>20 пакетов подряд, раз в секунду</td><td>медиана 2 мс, максимум 4</td><td>медиана 3 мс, максимум 5</td></tr>
+        <tr><td>14 пакетов раз в 50 секунд, как шлёт датчик</td><td>медиана 5 мс, максимум 52<br>выше 10 мс три: 13, 31, 52</td><td>медиана 3 мс, максимум 17<br>выше 10 мс три: 11, 14, 17</td></tr>
+        <tr><td>Запуски расписания</td><td>3, 14, 16, 20 мс</td><td>1, 3, 8, 12, 15 мс</td></tr>
+        <tr><td>Первый запрос свежего экземпляра, без токена</td><td>11–16 мс</td><td>3–6 мс, один раз 12</td></tr>
+        <tr><td>Чтение <code>/v1/latest</code> с данными</td><td>23 мс (один замер)</td><td>3 и 1 мс</td></tr>
+        <tr><td>Настоящий датчик, первый час: 67 пакетов</td><td>не измерялось</td><td>медиана 3 мс; 65 пакетов по 2–5 мс<br>выше 10 мс два: 16 и 42</td></tr>
+        <tr><td>Настоящий датчик, первый час: 12 запусков расписания</td><td>не измерялось</td><td>медиана 3 мс, максимум 11<br>выше 10 мс один</td></tr>
+        <tr><td>Настоящий датчик с четырьмя правилами, 18 минут: 22 пакета</td><td>не измерялось</td><td>медиана 2 мс, максимум 4<br>выше 10 мс нет</td></tr>
+        <tr><td>Настоящий датчик с четырьмя правилами, 18 минут: 3 запуска расписания</td><td>не измерялось</td><td>2, 3 и 9 мс<br>выше 10 мс нет</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>Прогретый запрос стоит 2–3 мс. Дороже выходит запрос, попавший на свежий экземпляр Worker: тот сначала компилирует нужную часть модуля. В пробных прогонах сразу после выкладки так было с 3 пакетами из 14. У настоящего датчика за час — с 2 из 67: первый пакет после смены версии (16 мс) и первый после четырёх минут тишины (42 мс).</li>
+    <li>Оптимизация: каждый маршрут стал отдельной функцией, и свежий экземпляр компилирует только тот, что нужен запросу. Пики стали ниже, но не исчезли.</li>
+    <li>Cloudflare не отклонил ни одного запроса: у всех вызовов итог <code>ok</code>, в том числе у всех 79 за первый час настоящего датчика. Допуска сверх 10 мс в его документации нет, так что это наблюдение, а не гарантия. Выборки маленькие.</li>
+    <li>Включённые правила прогретый запрос не утяжелили: 3 декабря за 18 минут пакеты стоили 1–4 мс. Первого запроса после смены версии или после паузы в это окно не попало, так что про пики этот замер ничего не говорит.</li>
+    <li>Если отказы появятся, датчик потеряет пакет, но не перезагрузится. Выходов два: платный тариф Workers (от 5 USD в месяц, лимит 30 секунд на запрос) или дальнейшее уменьшение кода.</li>
+  </ul>
+
+  <h3>Что осталось вам</h3>
+  <ol>
+    <li>Решить, закрывать ли две находки по доступу: сервис отвечает и по обычному HTTP, а у загруженных версий есть свои публичные адреса. Нужна одна выкладка (подробности в <code>backend/README.md</code>, раздел 10).</li>
+    <li>Подтвердить проверку сертификата по встроенному набору корней (<a href="#decisions">решение 8</a>) или сказать, что нужен закреплённый корень.</li>
+    <li>Сказать, подключён ли вентилятор корпуса: датчик показывает 0 об/мин.</li>
+    <li>Решить, что делать с процессорным временем, если Cloudflare начнёт отклонять запросы: платный тариф или дальнейшая оптимизация.</li>
+  </ol>
+</section>
+
+<section id="decisions">
+  <h2>Что решено</h2>
+  <p>Пункты 1 и 4 решили вы. По пунктам 3, 5, 6 и 7 сборка сделана по моему предложению: после вашего «go» возражений по ним не было. Пункт 2 вы утвердили 2 декабря 2026. Пункт 8 сделан по моему предложению и ждёт вашего подтверждения.</p>
+  <ol class="decisions">
+    <li><strong>Канал уведомлений.</strong> Решено: Pushover (<a href="#pushover">как он подключён</a>).</li>
+    <li><strong>Правила и пороги.</strong> Решено: четыре правила с порогами и громкостью из <a href="#rules">таблицы выше</a>. В базе они появятся после проверки Pushover.</li>
+    <li><strong>Где хранить правила.</strong> В базе, с правкой через API: так их потом сможет менять приложение. Взят предложенный вариант.</li>
+    <li><strong>Хранение.</strong> Решено: не дольше 30 дней. Строки с шагом 50 секунд лежат все 30 дней в одной таблице, около 7,4 МБ (<a href="#retention">сравнение выше</a>); здесь взят предложенный вариант.</li>
+    <li><strong>Что делает датчик, когда база недоступна.</strong> Сервис отвечает 503. Прошивка правится так, чтобы датчик не перезагружался, если сервер вообще ответил. Взят предложенный вариант; сверх него добавлена страховка: одна перезагрузка, если сервер отвечает, но за 24 часа не принял ни одного пакета.</li>
+    <li><strong>Пересылка данных в Grafana.</strong> Сделана выключателем: сервис пересылает пакеты, только если в его секретах заданы адрес и ключ Grafana. Цена — один исходящий запрос на пакет. С 6 декабря 2026 включена на живом сервисе.</li>
+    <li><strong>Когда делать историю.</strong> На втором этапе: на первом её некому показывать, а часовые агрегаты потом досчитываются из подробных строк. Взят предложенный вариант.</li>
+    <li><strong>Каким корневым сертификатам доверяет прошивка.</strong> <span class="rec">Ждёт подтверждения.</span> Прошивка доверяет набору корней, встроенному в ядро ESP32, а не одному закреплённому. Причина: Cloudflare сам выбирает центр сертификации (Let’s Encrypt, Google Trust Services, SSL.com) и может сменить его при перевыпуске; с одним корнем датчик после смены перестал бы соединяться до перепрошивки. В наборе есть корни всех трёх центров. Сейчас адрес Worker предъявляет цепочку Let’s Encrypt, и датчик с этим набором получает ответ 200. Цена решения: датчик доверяет всем центрам из набора, а не одному. Вернуть закреплённый корень можно двумя строками, они описаны в <code>backend/README.md</code>, раздел 7.</li>
+  </ol>
+
+  <h3>Что не проверено</h3>
+  <ol>
+    <li>Хватит ли бесплатного тарифа по процессорному времени надолго: часть запросов выше 10 мс, и пока Cloudflare их не отклоняет (<a href="#cpu">замеры</a>).</li>
+    <li>Предел в 3 секунды на работу с базой: за время проверок он не срабатывал. Один запуск расписания ждал базу 3,7 секунды; на приём пакета такая задержка дала бы ответ 503.</li>
+    <li>Уведомление от настоящего правила: тестовое сообщение дошло до телефона, но ни одно правило ещё не срабатывало.</li>
+    <li>Перестаёт ли база расти при постоянном удалении старых строк: очистка начнёт удалять только через 30 дней после первого пакета. Счёт записанных строк сошёлся с расчётом: за первые 13 часов D1 насчитал 1 931 строку при 2 строках на пакет.</li>
+    <li>Запускает ли Cloudflare одно расписание дважды. От двойной отправки нового события защита есть, от двойного повтора — нет (<a href="#pushover">отправка и повтор</a>).</li>
+    <li>Новое правило перезагрузки на плате: оно прошито, но условия для перезагрузки не наступали.</li>
+    <li>Вентилятор корпуса: код прошит впервые, датчик показывает 0 об/мин.</li>
+    <li>Причина перезагрузки датчика в 21:03 2 декабря: по времени это сторожевой таймер после чтения журнала через USB, но сама причина сброса не прочитана. После исправления зависание в двух проверках не повторилось.</li>
+    <li>Шаг отправки с новой прошивкой, когда плата питается от зарядного устройства без компьютера: по коду ядра записи в журнал там не ждут, но это не измерено.</li>
+    <li>Подойдёт ли AnyMetrics к <code>/v1/latest</code>. Свой заголовок с токеном и выбор поля из JSON заявлены в описании приложения, на деле я не пробовал.</li>
+    <li>Пробивает ли уведомление уровня <code>high</code> беззвучный режим и «Фокус» на iPhone. В документации Pushover сказано только про его собственные тихие часы.</li>
+    <li>Отправка пушей в APNs из Worker, второй этап. Готовая библиотека есть, подтверждения работы нет.</li>
+  </ol>
+
+  <h3>Чего в дизайне нет</h3>
+  <ul>
+    <li>Переноса истории из Grafana. Бесплатный тариф хранит 14 дней, переносить их я не планирую.</li>
+    <li>Нескольких пользователей и входа по логину. Система рассчитана на одного человека с токенами.</li>
+    <li>Веб-страницы с графиками.</li>
+    <li>Удаления датчика через API. Пробное устройство <code>test-device</code> после проверок убрано запросом к базе; этот шаг есть в <code>backend/README.md</code>.</li>
+    <li>Защиты от намеренного флуда. Запросы без токена отсекаются сразу, но суточный лимит в 100&nbsp;000 запросов посторонний теоретически может исчерпать. Лечится своим доменом и ограничением частоты, если понадобится.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Источники цифр: документация Cloudflare о лимитах и ценах Workers и D1, документация SQLite о формате хранения, документация Pushover API, исходники прошивки в этом репозитории, журнал вызовов Worker в Cloudflare за 2 декабря 2026. Примеры идентификаторов и значений условные.</p>
+  </div>
+</footer>
+
+</body>
+</html>

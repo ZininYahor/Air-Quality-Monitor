@@ -1,0 +1,435 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2036" width="1200" height="2036" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<title>XIAO ESP32-C6 wiring with fan</title>
+<desc>SHT45 through its STEMMA QT cable (right connector, top to bottom: yellow SCL, blue SDA, red V+, black GND): red V+ to 3V3, black GND to the GND pad on the underside, blue SDA to D4, yellow SCL to D5. SPS30: pin 1 VDD to 5V, pin 2 SDA to D9, pin 3 SCL to D10, pin 4 SEL joined to pin 5, pin 5 GND to GND. Noctua 40 mm 5 V 4-pin PWM fan (top right): blue PWM to D2, green tach to D3, yellow +5 V spliced onto the SPS30 pin 1 VDD wire, black GND spliced onto the SPS30 pin 5 GND wire. On the fan, yellow is +5 V, not SCL.</desc>
+<rect width="1200" height="2036" fill="#fafaf7"/>
+<text x="40" y="44" font-size="22" text-anchor="start" font-weight="bold" fill="#1f2933">Wiring: XIAO ESP32-C6 + SHT45 + SPS30 + fan</text>
+<text x="40" y="66" font-size="13" text-anchor="start" font-weight="normal" fill="#5b6570">Two I2C buses, as set in config.h: SHT45 on D4 (SDA) / D5 (SCL), SPS30 on D9 (SDA) / D10 (SCL). Noctua 40 mm 5 V PWM fan: PWM on D2, tach on D3.</text>
+<rect x="100" y="150" width="240" height="142" rx="14" fill="#262b33" stroke="#0e1114" stroke-width="1.5"/>
+<circle cx="120" cy="170" r="8" fill="#fafaf7" stroke="#b08a1e" stroke-width="3"/>
+<circle cx="320" cy="170" r="8" fill="#fafaf7" stroke="#b08a1e" stroke-width="3"/>
+<circle cx="120" cy="270" r="8" fill="#fafaf7" stroke="#b08a1e" stroke-width="3"/>
+<circle cx="320" cy="270" r="8" fill="#fafaf7" stroke="#b08a1e" stroke-width="3"/>
+<rect x="96" y="194" width="26" height="40" rx="3" fill="#e9e4d4" stroke="#8b8676" stroke-width="1"/>
+<rect x="211.0" y="212" width="18" height="18" rx="2" fill="#11151a" stroke="#6b7480" stroke-width="1"/>
+<text x="220.0" y="180" font-size="17" text-anchor="middle" font-weight="bold" fill="#ffffff">SHT45</text>
+<text x="220.0" y="198" font-size="11" text-anchor="middle" font-weight="normal" fill="#c9d1d9">Adafruit 5665 · I2C 0x44</text>
+<circle cx="148" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="148" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="148" y="257" font-size="11" text-anchor="middle" font-weight="normal" fill="#8b95a1">VIN</text>
+<circle cx="184" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="184" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="184" y="257" font-size="11" text-anchor="middle" font-weight="normal" fill="#8b95a1">3Vo</text>
+<circle cx="220" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="220" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="220" y="257" font-size="11" text-anchor="middle" font-weight="normal" fill="#8b95a1">GND</text>
+<circle cx="256" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="256" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="256" y="257" font-size="11" text-anchor="middle" font-weight="normal" fill="#8b95a1">SCL</text>
+<circle cx="292" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="292" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="292" y="257" font-size="11" text-anchor="middle" font-weight="normal" fill="#8b95a1">SDA</text>
+<text x="220.0" y="140" font-size="12" text-anchor="middle" font-weight="normal" fill="#5b6570">Adafruit SHT45 breakout — top view</text>
+<text x="220.0" y="312" font-size="11" text-anchor="middle" font-weight="normal" fill="#5b6570">header pads stay free: the cable carries all 4 wires</text>
+<rect x="328" y="186.0" width="70" height="56" rx="10" fill="#c3c7cc" stroke="#7d848c" stroke-width="1.5"/>
+<rect x="318" y="194" width="26" height="40" rx="3" fill="#e9e4d4" stroke="#59626d" stroke-width="1.5"/>
+<text x="346" y="258.0" font-size="11" text-anchor="start" font-weight="normal" fill="#5b6570">STEMMA QT</text>
+<text x="346" y="272.0" font-size="11" text-anchor="start" font-weight="normal" fill="#5b6570">cable</text>
+<rect x="540" y="190" width="180" height="340" rx="16" fill="#262b33" stroke="#0e1114" stroke-width="1.5"/>
+<rect x="595.0" y="174" width="70" height="54" rx="8" fill="#c9ced6" stroke="#6b7480" stroke-width="1.5"/>
+<text x="630.0" y="206" font-size="11" text-anchor="middle" font-weight="bold" fill="#3b4450">USB-C</text>
+<circle cx="556" cy="232" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="232" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="236" font-size="12" text-anchor="start" font-weight="normal" fill="#8b95a1">D0</text>
+<circle cx="556" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="276" font-size="12" text-anchor="start" font-weight="normal" fill="#8b95a1">D1</text>
+<circle cx="556" cy="312" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="312" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="316" font-size="12" text-anchor="start" font-weight="bold" fill="#ffffff">D2 · PWM</text>
+<circle cx="556" cy="352" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="352" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="356" font-size="12" text-anchor="start" font-weight="bold" fill="#ffffff">D3 · tach</text>
+<circle cx="556" cy="392" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="392" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="396" font-size="12" text-anchor="start" font-weight="bold" fill="#ffffff">D4 · SDA</text>
+<circle cx="556" cy="432" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="432" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="436" font-size="12" text-anchor="start" font-weight="bold" fill="#ffffff">D5 · SCL</text>
+<circle cx="556" cy="472" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="556" cy="472" r="3.0" fill="#3b2f0b"/>
+<text x="572" y="476" font-size="12" text-anchor="start" font-weight="normal" fill="#8b95a1">D6</text>
+<circle cx="704" cy="232" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="232" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="236" font-size="12" text-anchor="end" font-weight="bold" fill="#ffffff">5V</text>
+<circle cx="704" cy="272" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="272" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="276" font-size="12" text-anchor="end" font-weight="bold" fill="#ffffff">GND</text>
+<circle cx="704" cy="312" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="312" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="316" font-size="12" text-anchor="end" font-weight="bold" fill="#ffffff">3V3</text>
+<circle cx="704" cy="352" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="352" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="356" font-size="12" text-anchor="end" font-weight="bold" fill="#ffffff">SCL · D10</text>
+<circle cx="704" cy="392" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="392" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="396" font-size="12" text-anchor="end" font-weight="bold" fill="#ffffff">SDA · D9</text>
+<circle cx="704" cy="432" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="432" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="436" font-size="12" text-anchor="end" font-weight="normal" fill="#8b95a1">D8</text>
+<circle cx="704" cy="472" r="9" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="704" cy="472" r="3.0" fill="#3b2f0b"/>
+<text x="688" y="476" font-size="12" text-anchor="end" font-weight="normal" fill="#8b95a1">D7</text>
+<text x="630.0" y="518" font-size="12" text-anchor="middle" font-weight="bold" fill="#c9d1d9">XIAO ESP32-C6</text>
+<text x="630.0" y="552" font-size="12" text-anchor="middle" font-weight="normal" fill="#5b6570">top view, USB-C up</text>
+<rect x="440" y="620" width="200" height="250" rx="14" fill="#262b33" stroke="#0e1114" stroke-width="1.5"/>
+<rect x="490.0" y="602" width="100.0" height="30" rx="5" fill="#c9ced6" stroke="#6b7480" stroke-width="1.5"/>
+<circle cx="452" cy="653" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="653" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="657" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">5V</text>
+<circle cx="452" cy="683" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="683" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="687" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">GND</text>
+<circle cx="452" cy="714" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="714" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="718" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">3V3</text>
+<circle cx="452" cy="745" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="745" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="749" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">D10</text>
+<circle cx="452" cy="776" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="776" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="780" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">D9</text>
+<circle cx="452" cy="808" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="808" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="812" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">D8</text>
+<circle cx="452" cy="838" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="452" cy="838" r="2.3" fill="#3b2f0b"/>
+<text x="464" y="842" font-size="9" text-anchor="start" font-weight="normal" fill="#8b95a1">D7</text>
+<circle cx="628" cy="653" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="653" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="657" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D0</text>
+<circle cx="628" cy="683" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="683" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="687" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D1</text>
+<circle cx="628" cy="714" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="714" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="718" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D2</text>
+<circle cx="628" cy="745" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="745" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="749" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D3</text>
+<circle cx="628" cy="776" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="776" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="780" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D4</text>
+<circle cx="628" cy="808" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="808" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="812" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D5</text>
+<circle cx="628" cy="838" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="628" cy="838" r="2.3" fill="#3b2f0b"/>
+<text x="616" y="842" font-size="9" text-anchor="end" font-weight="normal" fill="#8b95a1">D6</text>
+<circle cx="525" cy="640" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="525" cy="640" r="2.0" fill="#3b2f0b"/>
+<text x="525" y="657" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">MTDO</text>
+<circle cx="554" cy="640" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="554" cy="640" r="2.0" fill="#3b2f0b"/>
+<text x="554" y="657" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">MTDI</text>
+<circle cx="525" cy="671" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="525" cy="671" r="2.0" fill="#3b2f0b"/>
+<text x="525" y="688" font-size="9" text-anchor="middle" font-weight="bold" fill="#ffffff">GND</text>
+<circle cx="554" cy="671" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="554" cy="671" r="2.0" fill="#3b2f0b"/>
+<text x="554" y="688" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">EN</text>
+<circle cx="525" cy="701" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="525" cy="701" r="2.0" fill="#3b2f0b"/>
+<text x="525" y="718" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">MTCK</text>
+<circle cx="554" cy="701" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="554" cy="701" r="2.0" fill="#3b2f0b"/>
+<text x="554" y="718" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">MTMS</text>
+<circle cx="525" cy="731" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="525" cy="731" r="2.0" fill="#3b2f0b"/>
+<text x="525" y="748" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">3V3</text>
+<circle cx="554" cy="731" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="554" cy="731" r="2.0" fill="#3b2f0b"/>
+<text x="554" y="748" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">BOOT</text>
+<circle cx="532" cy="812" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="532" cy="812" r="2.0" fill="#3b2f0b"/>
+<text x="532" y="829" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">BAT−</text>
+<circle cx="560" cy="812" r="6" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="560" cy="812" r="2.0" fill="#3b2f0b"/>
+<text x="560" y="829" font-size="9" text-anchor="middle" font-weight="normal" fill="#8b95a1">BAT+</text>
+<text x="540.0" y="858" font-size="11" text-anchor="middle" font-weight="bold" fill="#c9d1d9">underside</text>
+<text x="540.0" y="892" font-size="12" text-anchor="middle" font-weight="normal" fill="#5b6570">the same board from below (turned over</text>
+<text x="540.0" y="908" font-size="12" text-anchor="middle" font-weight="normal" fill="#5b6570">left to right: 5V, GND, 3V3 are on the left)</text>
+<rect x="765" y="530" width="380" height="112" rx="4" fill="#dfe3e8" stroke="#59626d" stroke-width="2"/>
+<line x1="773" y1="539" x2="1137" y2="539" stroke="#8a939e" stroke-width="1"/>
+<rect x="761" y="527" width="9" height="118" rx="2" fill="#cfd4da" stroke="#59626d" stroke-width="1.5"/>
+<rect x="1140" y="527" width="9" height="118" rx="2" fill="#cfd4da" stroke="#59626d" stroke-width="1.5"/>
+<rect x="808" y="617" width="12" height="12" fill="#ffffff" stroke="#59626d" stroke-width="2"/>
+<rect x="902" y="617" width="12" height="12" fill="#ffffff" stroke="#59626d" stroke-width="2"/>
+<rect x="995" y="617" width="12" height="12" fill="#ffffff" stroke="#59626d" stroke-width="2"/>
+<rect x="1088" y="617" width="12" height="12" fill="#ffffff" stroke="#59626d" stroke-width="2"/>
+<rect x="1013" y="562" width="118" height="35" rx="2" fill="#f6f1e3" stroke="#59626d" stroke-width="2"/>
+<rect x="1024" y="570" width="8" height="14" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<text x="1035" y="610" font-size="11" text-anchor="start" font-weight="bold" fill="#1f2933">1</text>
+<rect x="1046" y="570" width="8" height="14" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<text x="1057" y="610" font-size="11" text-anchor="start" font-weight="bold" fill="#1f2933">2</text>
+<rect x="1068" y="570" width="8" height="14" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<text x="1079" y="610" font-size="11" text-anchor="start" font-weight="bold" fill="#1f2933">3</text>
+<rect x="1090" y="570" width="8" height="14" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<text x="1101" y="610" font-size="11" text-anchor="start" font-weight="bold" fill="#1f2933">4</text>
+<rect x="1112" y="570" width="8" height="14" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<text x="1123" y="610" font-size="11" text-anchor="start" font-weight="bold" fill="#1f2933">5</text>
+<text x="783" y="564" font-size="17" text-anchor="start" font-weight="bold" fill="#1f2933">SPS30</text>
+<text x="783" y="582" font-size="11" text-anchor="start" font-weight="normal" fill="#5b6570">Sensirion · I2C 0x69</text>
+<text x="783" y="598" font-size="11" text-anchor="start" font-weight="normal" fill="#5b6570">pins 1–5, left to right</text>
+<text x="955.0" y="704" font-size="12" text-anchor="middle" font-weight="normal" fill="#5b6570">SPS30 — connector side, as in datasheet Fig. 1</text>
+<rect x="1040" y="92" width="100" height="100" rx="12" fill="#dfe3e8" stroke="#59626d" stroke-width="2"/>
+<circle cx="1054" cy="106" r="5" fill="#fafaf7" stroke="#59626d" stroke-width="1.5"/>
+<circle cx="1126" cy="106" r="5" fill="#fafaf7" stroke="#59626d" stroke-width="1.5"/>
+<circle cx="1054" cy="178" r="5" fill="#fafaf7" stroke="#59626d" stroke-width="1.5"/>
+<circle cx="1126" cy="178" r="5" fill="#fafaf7" stroke="#59626d" stroke-width="1.5"/>
+<circle cx="1090" cy="142" r="38" fill="#fafaf7" stroke="#59626d" stroke-width="1.5"/>
+<path d="M1090 142 C1077 132 1077 112 1095 106 C1103 120 1100 132 1090 142 Z" fill="#8a939e" stroke="#59626d" stroke-width="1" transform="rotate(0 1090 142)"/>
+<path d="M1090 142 C1077 132 1077 112 1095 106 C1103 120 1100 132 1090 142 Z" fill="#8a939e" stroke="#59626d" stroke-width="1" transform="rotate(72 1090 142)"/>
+<path d="M1090 142 C1077 132 1077 112 1095 106 C1103 120 1100 132 1090 142 Z" fill="#8a939e" stroke="#59626d" stroke-width="1" transform="rotate(144 1090 142)"/>
+<path d="M1090 142 C1077 132 1077 112 1095 106 C1103 120 1100 132 1090 142 Z" fill="#8a939e" stroke="#59626d" stroke-width="1" transform="rotate(216 1090 142)"/>
+<path d="M1090 142 C1077 132 1077 112 1095 106 C1103 120 1100 132 1090 142 Z" fill="#8a939e" stroke="#59626d" stroke-width="1" transform="rotate(288 1090 142)"/>
+<circle cx="1090" cy="142" r="10" fill="#59626d" stroke="#3b4450" stroke-width="1"/>
+<rect x="1004" y="114" width="40" height="56" rx="6" fill="#c3c7cc" stroke="#7d848c" stroke-width="1.5"/>
+<text x="1090" y="212" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Noctua 40 mm 5 V PWM fan</text>
+<path d="M1032 160 L920 160 Q910 160 910 170 L910 272" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1032 160 L920 160 Q910 160 910 170 L910 272" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+<path d="M1032 160 L920 160 Q910 160 910 170 L910 272" fill="none" stroke="#22262b" stroke-width="5" stroke-linecap="round"/>
+<line x1="896" y1="232" x2="924" y2="232" stroke="#fafaf7" stroke-width="17"/>
+<path d="M1032 148 L890 148 Q880 148 880 158 L880 232" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1032 148 L890 148 Q880 148 880 158 L880 232" fill="none" stroke="#8a7300" stroke-width="7" stroke-linecap="round"/>
+<path d="M1032 148 L890 148 Q880 148 880 158 L880 232" fill="none" stroke="#ffd60a" stroke-width="5" stroke-linecap="round"/>
+<path d="M1032 124 L544 124 Q534 124 534 134 L534 302 Q534 312 544 312 L556 312" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1032 124 L544 124 Q534 124 534 134 L534 302 Q534 312 544 312 L556 312" fill="none" stroke="#0f4c85" stroke-width="7" stroke-linecap="round"/>
+<path d="M1032 124 L544 124 Q534 124 534 134 L534 302 Q534 312 544 312 L556 312" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"/>
+<line x1="970" y1="111" x2="970" y2="137" stroke="#fafaf7" stroke-width="17"/>
+<path d="M1032 136 L980 136 Q970 136 970 126 L970 114 Q970 104 960 104 L532 104 Q522 104 522 114 L522 342 Q522 352 532 352 L556 352" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1032 136 L980 136 Q970 136 970 126 L970 114 Q970 104 960 104 L532 104 Q522 104 522 114 L522 342 Q522 352 532 352 L556 352" fill="none" stroke="#1b5e28" stroke-width="7" stroke-linecap="round"/>
+<path d="M1032 136 L980 136 Q970 136 970 126 L970 114 Q970 104 960 104 L532 104 Q522 104 522 114 L522 342 Q522 352 532 352 L556 352" fill="none" stroke="#2f9e44" stroke-width="5" stroke-linecap="round"/>
+<path d="M1028 577 L1028.0 666.0 Q1028 676 1038.0 676.0 L1161.0 676.0 Q1171 676 1171.0 666.0 L1171.0 242.0 Q1171 232 1161.0 232.0 L704 232" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1028 577 L1028.0 666.0 Q1028 676 1038.0 676.0 L1161.0 676.0 Q1171 676 1171.0 666.0 L1171.0 242.0 Q1171 232 1161.0 232.0 L704 232" fill="none" stroke="#8f4a00" stroke-width="7" stroke-linecap="round"/>
+<path d="M1028 577 L1028.0 666.0 Q1028 676 1038.0 676.0 L1161.0 676.0 Q1171 676 1171.0 666.0 L1171.0 242.0 Q1171 232 1161.0 232.0 L704 232" fill="none" stroke="#f77f00" stroke-width="5" stroke-linecap="round"/>
+<path d="M1116 577 L1116.0 282.0 Q1116 272 1106.0 272.0 L704 272" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1116 577 L1116.0 282.0 Q1116 272 1106.0 272.0 L704 272" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+<path d="M1116 577 L1116.0 282.0 Q1116 272 1106.0 272.0 L704 272" fill="none" stroke="#22262b" stroke-width="5" stroke-linecap="round"/>
+<path d="M1094 577 L1094.0 515.0 Q1094 505 1104.0 505.0 L1116 505" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1094 577 L1094.0 515.0 Q1094 505 1104.0 505.0 L1116 505" fill="none" stroke="#1b5e28" stroke-width="7" stroke-linecap="round"/>
+<path d="M1094 577 L1094.0 515.0 Q1094 505 1104.0 505.0 L1116 505" fill="none" stroke="#2f9e44" stroke-width="5" stroke-linecap="round"/>
+<path d="M1050 577 L1050.0 402.0 Q1050 392 1040.0 392.0 L704 392" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1050 577 L1050.0 402.0 Q1050 392 1040.0 392.0 L704 392" fill="none" stroke="#0f4c85" stroke-width="7" stroke-linecap="round"/>
+<path d="M1050 577 L1050.0 402.0 Q1050 392 1040.0 392.0 L704 392" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"/>
+<path d="M1072 577 L1072.0 362.0 Q1072 352 1062.0 352.0 L704 352" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M1072 577 L1072.0 362.0 Q1072 352 1062.0 352.0 L704 352" fill="none" stroke="#8a7300" stroke-width="7" stroke-linecap="round"/>
+<path d="M1072 577 L1072.0 362.0 Q1072 352 1062.0 352.0 L704 352" fill="none" stroke="#ffd60a" stroke-width="5" stroke-linecap="round"/>
+<path d="M392 207 L500.0 207.0 Q510 207 510.0 217.0 L510.0 382.0 Q510 392 520.0 392.0 L556 392" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M392 207 L500.0 207.0 Q510 207 510.0 217.0 L510.0 382.0 Q510 392 520.0 392.0 L556 392" fill="none" stroke="#0f4c85" stroke-width="7" stroke-linecap="round"/>
+<path d="M392 207 L500.0 207.0 Q510 207 510.0 217.0 L510.0 382.0 Q510 392 520.0 392.0 L556 392" fill="none" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"/>
+<path d="M392 235 L410.0 235.0 Q420 235 420.0 245.0 L420.0 661.0 Q420 671 430.0 671.0 L525 671" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M392 235 L410.0 235.0 Q420 235 420.0 245.0 L420.0 661.0 Q420 671 430.0 671.0 L525 671" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+<path d="M392 235 L410.0 235.0 Q420 235 420.0 245.0 L420.0 661.0 Q420 671 430.0 671.0 L525 671" fill="none" stroke="#22262b" stroke-width="5" stroke-linecap="round"/>
+<line x1="480" y1="194" x2="480" y2="220" stroke="#fafaf7" stroke-width="17"/>
+<path d="M392 193 L470.0 193.0 Q480 193 480.0 203.0 L480.0 422.0 Q480 432 490.0 432.0 L556 432" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M392 193 L470.0 193.0 Q480 193 480.0 203.0 L480.0 422.0 Q480 432 490.0 432.0 L556 432" fill="none" stroke="#8a7300" stroke-width="7" stroke-linecap="round"/>
+<path d="M392 193 L470.0 193.0 Q480 193 480.0 203.0 L480.0 422.0 Q480 432 490.0 432.0 L556 432" fill="none" stroke="#ffd60a" stroke-width="5" stroke-linecap="round"/>
+<line x1="740" y1="339" x2="740" y2="365" stroke="#fafaf7" stroke-width="17"/>
+<line x1="740" y1="379" x2="740" y2="405" stroke="#fafaf7" stroke-width="17"/>
+<path d="M392 221 L435.0 221.0 Q445 221 445.0 231.0 L445.0 570.0 Q445 580 455.0 580.0 L730.0 580.0 Q740 580 740.0 570.0 L740.0 322.0 Q740 312 730.0 312.0 L704 312" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<path d="M392 221 L435.0 221.0 Q445 221 445.0 231.0 L445.0 570.0 Q445 580 455.0 580.0 L730.0 580.0 Q740 580 740.0 570.0 L740.0 322.0 Q740 312 730.0 312.0 L704 312" fill="none" stroke="#7d1414" stroke-width="7" stroke-linecap="round"/>
+<path d="M392 221 L435.0 221.0 Q445 221 445.0 231.0 L445.0 570.0 Q445 580 455.0 580.0 L730.0 580.0 Q740 580 740.0 570.0 L740.0 322.0 Q740 312 730.0 312.0 L704 312" fill="none" stroke="#d62828" stroke-width="5" stroke-linecap="round"/>
+<circle cx="1116" cy="505" r="7.5" fill="#22262b" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1116" cy="505" r="7.5" fill="none" stroke="#000000" stroke-width="1"/>
+<circle cx="880" cy="232" r="7.5" fill="#22262b" stroke="#ffffff" stroke-width="2"/>
+<circle cx="880" cy="232" r="7.5" fill="none" stroke="#000000" stroke-width="1"/>
+<circle cx="910" cy="272" r="7.5" fill="#22262b" stroke="#ffffff" stroke-width="2"/>
+<circle cx="910" cy="272" r="7.5" fill="none" stroke="#000000" stroke-width="1"/>
+<circle cx="525" cy="671" r="7" fill="#d9a520" stroke="#7a5c0a" stroke-width="1"/>
+<circle cx="525" cy="671" r="2.3" fill="#3b2f0b"/>
+<text x="463" y="505" font-size="12" text-anchor="middle" font-weight="bold" fill="#7d1414" transform="rotate(-90 463 505)">3V3 · red</text>
+<text x="758" y="490" font-size="12" text-anchor="middle" font-weight="bold" fill="#7d1414" transform="rotate(-90 758 490)">3V3</text>
+<text x="501" y="300" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f4c85" transform="rotate(-90 501 300)">SDA · blue</text>
+<text x="471" y="340" font-size="12" text-anchor="middle" font-weight="bold" fill="#8a7300" transform="rotate(-90 471 340)">SCL · yellow</text>
+<text x="411" y="540" font-size="12" text-anchor="middle" font-weight="bold" fill="#000000" transform="rotate(-90 411 540)">GND · black</text>
+<text x="940" y="223" font-size="12" text-anchor="middle" font-weight="bold" fill="#8f4a00">5V</text>
+<text x="1189" y="420" font-size="12" text-anchor="middle" font-weight="bold" fill="#8f4a00" transform="rotate(-90 1189 420)">VDD · 5V</text>
+<text x="940" y="263" font-size="12" text-anchor="middle" font-weight="bold" fill="#000000">GND</text>
+<text x="1041" y="465" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f4c85" transform="rotate(-90 1041 465)">SDA</text>
+<text x="1090" y="440" font-size="12" text-anchor="middle" font-weight="bold" fill="#8a7300" transform="rotate(-90 1090 440)">SCL</text>
+<text x="1134" y="420" font-size="12" text-anchor="middle" font-weight="bold" fill="#000000" transform="rotate(-90 1134 420)">GND</text>
+<text x="1096" y="496" font-size="12" text-anchor="middle" font-weight="bold" fill="#1b5e28">SEL</text>
+<text x="700" y="96" font-size="12" text-anchor="middle" font-weight="bold" fill="#1b5e28">tach · green</text>
+<text x="700" y="144" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f4c85">PWM · blue</text>
+<text x="919" y="198" font-size="12" text-anchor="start" font-weight="bold" fill="#000000">GND · black</text>
+<rect x="738" y="164" width="128" height="44" rx="4" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<text x="802" y="182" font-size="12" text-anchor="middle" font-weight="bold" fill="#7d1414">Fan yellow = +5V</text>
+<text x="802" y="198" font-size="11" text-anchor="middle" font-weight="normal" fill="#7d1414">not SCL · see note 7</text>
+<text x="40" y="946" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2933">Connections</text>
+<rect x="40" y="960" width="528" height="26" fill="#eceee9"/>
+<text x="50" y="978" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">Wire</text>
+<text x="168" y="978" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">From</text>
+<text x="368" y="978" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">To (XIAO)</text>
+<line x1="40" y1="986" x2="568" y2="986" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="999" x2="84" y2="999" stroke="#7d1414" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="999" x2="84" y2="999" stroke="#d62828" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1004" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">red</text>
+<text x="168" y="1004" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SHT45 cable V+</text>
+<text x="368" y="1004" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">3V3</text>
+<line x1="40" y1="1012" x2="568" y2="1012" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1025" x2="84" y2="1025" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1025" x2="84" y2="1025" stroke="#22262b" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1030" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">black</text>
+<text x="168" y="1030" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SHT45 cable GND</text>
+<text x="368" y="1030" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">GND pad on the underside</text>
+<line x1="40" y1="1038" x2="568" y2="1038" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1051" x2="84" y2="1051" stroke="#0f4c85" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1051" x2="84" y2="1051" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1056" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">blue</text>
+<text x="168" y="1056" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SHT45 cable SDA</text>
+<text x="368" y="1056" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">D4 (GPIO22)</text>
+<line x1="40" y1="1064" x2="568" y2="1064" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1077" x2="84" y2="1077" stroke="#8a7300" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1077" x2="84" y2="1077" stroke="#ffd60a" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1082" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">yellow</text>
+<text x="168" y="1082" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SHT45 cable SCL</text>
+<text x="368" y="1082" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">D5 (GPIO23)</text>
+<line x1="40" y1="1090" x2="568" y2="1090" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1103" x2="84" y2="1103" stroke="#8f4a00" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1103" x2="84" y2="1103" stroke="#f77f00" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1108" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">orange</text>
+<text x="168" y="1108" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SPS30 pin 1  VDD</text>
+<text x="368" y="1108" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">5V (USB VBUS)</text>
+<line x1="40" y1="1116" x2="568" y2="1116" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1129" x2="84" y2="1129" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1129" x2="84" y2="1129" stroke="#22262b" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1134" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">black</text>
+<text x="168" y="1134" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SPS30 pin 5  GND</text>
+<text x="368" y="1134" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">GND</text>
+<line x1="40" y1="1142" x2="568" y2="1142" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1155" x2="84" y2="1155" stroke="#1b5e28" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1155" x2="84" y2="1155" stroke="#2f9e44" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1160" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">green</text>
+<text x="168" y="1160" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SPS30 pin 4  SEL</text>
+<text x="368" y="1160" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">joined to SPS30 pin 5</text>
+<line x1="40" y1="1168" x2="568" y2="1168" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1181" x2="84" y2="1181" stroke="#0f4c85" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1181" x2="84" y2="1181" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1186" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">blue</text>
+<text x="168" y="1186" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SPS30 pin 2  SDA</text>
+<text x="368" y="1186" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">D9 (GPIO20)</text>
+<line x1="40" y1="1194" x2="568" y2="1194" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1207" x2="84" y2="1207" stroke="#8a7300" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1207" x2="84" y2="1207" stroke="#ffd60a" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1212" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">yellow</text>
+<text x="168" y="1212" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">SPS30 pin 3  SCL</text>
+<text x="368" y="1212" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">D10 (GPIO18)</text>
+<line x1="40" y1="1220" x2="568" y2="1220" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1233" x2="84" y2="1233" stroke="#0f4c85" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1233" x2="84" y2="1233" stroke="#1c7ed6" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1238" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">blue</text>
+<text x="168" y="1238" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">Fan cable PWM</text>
+<text x="368" y="1238" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">D2 (GPIO2)</text>
+<line x1="40" y1="1246" x2="568" y2="1246" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1259" x2="84" y2="1259" stroke="#1b5e28" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1259" x2="84" y2="1259" stroke="#2f9e44" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1264" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">green</text>
+<text x="168" y="1264" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">Fan cable tach</text>
+<text x="368" y="1264" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">D3 (GPIO21)</text>
+<line x1="40" y1="1272" x2="568" y2="1272" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1285" x2="84" y2="1285" stroke="#8a7300" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1285" x2="84" y2="1285" stroke="#ffd60a" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1290" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">yellow</text>
+<text x="168" y="1290" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">Fan cable +5V</text>
+<text x="368" y="1290" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">joined to SPS30 pin 1 (VDD)</text>
+<line x1="40" y1="1298" x2="568" y2="1298" stroke="#d3d6d0" stroke-width="1"/>
+<line x1="54" y1="1311" x2="84" y2="1311" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+<line x1="54" y1="1311" x2="84" y2="1311" stroke="#22262b" stroke-width="5" stroke-linecap="round"/>
+<text x="94" y="1316" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">black</text>
+<text x="168" y="1316" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">Fan cable GND</text>
+<text x="368" y="1316" font-size="12" text-anchor="start" font-weight="normal" fill="#1f2933">joined to SPS30 pin 5 (GND)</text>
+<rect x="40" y="960" width="528" height="364" fill="none" stroke="#b9bdb6" stroke-width="1"/>
+<circle cx="54" cy="1346" r="7.5" fill="#22262b" stroke="#ffffff" stroke-width="2"/>
+<circle cx="54" cy="1346" r="7.5" fill="none" stroke="#000000" stroke-width="1"/>
+<text x="70" y="1350" font-size="12" text-anchor="start" font-weight="normal" fill="#5b6570">joined.  A crossing with a gap is not a connection.</text>
+<text x="40" y="1370" font-size="12" text-anchor="start" font-weight="normal" fill="#5b6570">Every XIAO hole takes exactly one wire.</text>
+<text x="620" y="946" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2933">Notes</text>
+<text x="620" y="972" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">1.</text>
+<text x="640" y="972" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">SHT45 V+ (red) goes to 3V3, never to 5V.</text>
+<text x="640" y="989" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">The breakout pulls SDA and SCL up to V+: at 5 V that</text>
+<text x="640" y="1006" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">would put 5 V on the XIAO pins.</text>
+<text x="620" y="1030" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">2.</text>
+<text x="640" y="1030" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">SPS30 VDD needs 5 V ±10 %.</text>
+<text x="640" y="1047" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">The XIAO 5V pin is USB VBUS: it carries no voltage on</text>
+<text x="640" y="1064" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">battery power.</text>
+<text x="620" y="1088" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">3.</text>
+<text x="640" y="1088" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">SPS30 SEL (pin 4) must be at GND.</text>
+<text x="640" y="1105" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Join it to the pin 5 wire in the cable, before power-up;</text>
+<text x="640" y="1122" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">left floating, the sensor uses UART.</text>
+<text x="620" y="1146" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">4.</text>
+<text x="640" y="1146" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">Find the SPS30 wires by pin, not by colour.</text>
+<text x="640" y="1163" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">The SPS30 colours here only show the function. Hold the</text>
+<text x="640" y="1180" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">sensor as in datasheet Fig. 1 (connector top right): pin 1</text>
+<text x="640" y="1197" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">is on the left. Check: pin 5 (GND) rings out to the metal</text>
+<text x="640" y="1214" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">housing. Keep the housing electrically floating.</text>
+<text x="620" y="1238" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">5.</text>
+<text x="640" y="1238" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">No pull-up resistors on the I2C lines.</text>
+<text x="640" y="1255" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">SHT45: the breakout has its own. SPS30: the XIAO's internal</text>
+<text x="640" y="1272" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">pull-ups, as on the old board. If the SPS30 reports I2C</text>
+<text x="640" y="1289" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">errors, add 10 kΩ from 3V3 to D9 and to D10. Not to 5V as</text>
+<text x="640" y="1306" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">in datasheet Fig. 6: the XIAO pins are not 5 V tolerant.</text>
+<text x="640" y="1323" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Keep the SPS30 I2C wires short: under 10 cm (datasheet).</text>
+<text x="620" y="1347" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">6.</text>
+<text x="640" y="1347" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">SHT45 cable colours: the usual STEMMA QT / Qwiic ones.</text>
+<text x="640" y="1364" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Black GND, red V+, blue SDA, yellow SCL. To be sure, check</text>
+<text x="640" y="1381" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">continuity: black to the GND header pad, red to VIN.</text>
+<text x="640" y="1398" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">In the left connector the order is mirrored; the wiring</text>
+<text x="640" y="1415" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">by colour stays the same.</text>
+<text x="40" y="1466" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2933">Notes, continued: Noctua fan</text>
+<rect x="40" y="1482" width="1120" height="150" rx="6" fill="#fdecea" stroke="#b42318" stroke-width="2"/>
+<text x="58" y="1508" font-size="14" text-anchor="start" font-weight="bold" fill="#7d1414">7.</text>
+<text x="80" y="1508" font-size="14" text-anchor="start" font-weight="bold" fill="#7d1414">WARNING: on the fan, yellow is +5 V. Everywhere else in this diagram, yellow is SCL, to a XIAO pin that is not 5 V tolerant.</text>
+<text x="80" y="1529" font-size="12" text-anchor="start" font-weight="bold" fill="#7d1414">Fan yellow is +5 V (Noctua PWM specifications white paper, p. 3). Fan yellow on D5 or D10 would put 5 V on a XIAO pin, and the pins are not 5 V tolerant (notes 1 and 5). Fan</text>
+<text x="80" y="1546" font-size="12" text-anchor="start" font-weight="bold" fill="#7d1414">yellow goes to the SPS30 VDD wire only.</text>
+<text x="80" y="1563" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Fan blue, green and black share their colours with wires of the sensors in this diagram: SDA is blue, SEL is green, GND is black. On the fan, blue is PWM (not SDA), green is tach (not</text>
+<text x="80" y="1580" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">SEL) and black is GND.</text>
+<text x="80" y="1597" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Find the fan wires by colour on the fan's own cable, and trace each wire before you connect it. The wire order drawn here matches the order on p. 3 (blue, green, yellow, black); still</text>
+<text x="80" y="1614" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">identify each wire by its colour.</text>
+<text x="40" y="1668" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">8.</text>
+<text x="60" y="1668" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">Measure the blue wire before you connect it.</text>
+<text x="60" y="1685" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Expect about 5 V on the blue wire. The legend for "4 pin 5V fans (PWM)" on p. 3 reads</text>
+<text x="60" y="1702" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">"Blue = PWM Signal (+5V)". P. 6: the signal is "pulled up to 3,3V/5V inside the fan". P. 8:</text>
+<text x="60" y="1719" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">the open-collector waveform, lifted only by the fan's own pull-up, peaks at about 4.8 V.</text>
+<text x="60" y="1736" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">To check: power the fan through yellow and black, leave blue free, and measure blue to</text>
+<text x="60" y="1753" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">GND with a multimeter. Then:</text>
+<text x="60" y="1770" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">–</text>
+<text x="74" y="1770" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">About 3.3 V: connect blue directly to D2.</text>
+<text x="60" y="1787" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">–</text>
+<text x="74" y="1787" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">About 5 V: whenever D2 is not driven (reset, flashing), the fan's pull-up drives the</text>
+<text x="74" y="1804" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">XIAO pin toward 5 V through its current limit (5 mA max, p. 6). The XIAO pins are not</text>
+<text x="74" y="1821" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">5 V tolerant (notes 1 and 5). Two options: accept that and connect blue directly to D2,</text>
+<text x="74" y="1838" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">or put a non-inverting 5 V buffer between D2 and blue.</text>
+<text x="60" y="1855" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">The firmware drives D2 push-pull, not inverted, at 25 kHz (p. 6). The white paper</text>
+<text x="60" y="1872" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">recommends this GPIO-type drive and advises against open collector (p. 8).</text>
+<text x="40" y="1896" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">9.</text>
+<text x="60" y="1896" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">Tach pull-up: to 3V3 only, never to 5V.</text>
+<text x="60" y="1913" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">The tach wire is an open collector with 2 pulses per revolution and 5 mA max (white</text>
+<text x="60" y="1930" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">paper, p. 3). The firmware turns on the ESP32 internal pull-up to 3.3 V on D3: use it first.</text>
+<text x="60" y="1947" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">If the speed readings are unstable, add 10 kΩ from 3V3 to D3 (at 3.3 V, the 5 mA limit</text>
+<text x="60" y="1964" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">needs at least 660 Ω). Not to 5V, although p. 3 recommends 5 V for the tach pull-up: D3</text>
+<text x="60" y="1981" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">is not 5 V tolerant.</text>
+<text x="620" y="1668" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">10.</text>
+<text x="640" y="1668" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">Full speed without a PWM signal.</text>
+<text x="640" y="1685" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">With no PWM signal, the fan runs at full speed (p. 7). D2 is not driven during reset and</text>
+<text x="640" y="1702" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">flashing, so the fan runs at full speed then. At 0 % duty most Noctua fans stop (p. 7). Below</text>
+<text x="640" y="1719" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">20 % duty, the Intel specification does not define the behaviour (p. 7).</text>
+<text x="620" y="1743" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">11.</text>
+<text x="640" y="1743" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2933">Source of the fan data.</text>
+<text x="640" y="1760" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">Wire colours: Noctua PWM specifications white paper (Noctua), p. 3, "4 pin 5V fans</text>
+<text x="640" y="1777" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">(PWM)". The paper gives a pin number only for PWM: pin 4 (p. 6). Tach: p. 3. Drive circuit:</text>
+<text x="640" y="1794" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">p. 8.</text>
+<text x="640" y="1811" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">noctua.at blocks automated access, so the paper was read from a copy on</text>
+<text x="640" y="1828" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">mikrocontroller.net, not from noctua.at.</text>
+<text x="640" y="1845" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">The exact fan model is not known, so this diagram has no per-model figures. D2 = GPIO2</text>
+<text x="640" y="1862" font-size="12" text-anchor="start" font-weight="normal" fill="#39424d">and D3 = GPIO21 are from the Arduino core file variants/XIAO_ESP32C6/pins_arduino.h.</text>
+</svg>

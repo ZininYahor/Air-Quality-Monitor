@@ -1,0 +1,18 @@
+# Local values for `wrangler dev`. Copy to .dev.vars and keep them dummy.
+# In production these are Worker secrets (never put real values in a file here).
+
+# Access to this API (design: "Три секрета, три уровня доступа").
+INGEST_PASSWORD=
+READ_TOKEN=
+ADMIN_TOKEN=
+
+# Pushover keys. Locally, PUSHOVER_URL must point at the stub
+# (npm run stub:pushover), never at the real Pushover API.
+PUSHOVER_TOKEN=
+PUSHOVER_USER=
+PUSHOVER_URL=http://127.0.0.1:8790/1/messages.json
+
+# Optional: forwarding to Grafana. Leave unset locally.
+# GRAFANA_ENDPOINT=
+# GRAFANA_USERNAME=
+# GRAFANA_PASSWORD=

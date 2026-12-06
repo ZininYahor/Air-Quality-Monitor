@@ -1,0 +1,56 @@
+// Cloudflare Worker for the air-quality monitor (design: docs/backend-design.html).
+// Run every command through tools/dev-shell.sh; setup and deployment: README.md.
+// Secrets are not listed here; see .dev.vars.example.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "aqm-worker",
+  "main": "crates/worker/build/index.js",
+  "compatibility_date": "2026-12-02",
+  // Do not publish `<version>-aqm-worker.*.workers.dev` URLs, which would keep
+  // accepting rotated secrets bound to older versions.
+  "preview_urls": false,
+
+  // worker-build writes crates/worker/build/; tools/worker-build.sh refuses to
+  // run outside the dev shell. Only the Rust sources are watched, so the build
+  // output does not trigger another build.
+  "build": {
+    "command": "sh tools/worker-build.sh --release",
+    "watch_dir": [
+      "crates/worker/src",
+      "crates/model/src",
+      "crates/otlp/src",
+      "crates/alerts/src"
+    ]
+  },
+
+  // The production database, created with `wrangler d1 create aqm` (README.md,
+  // section 3). The id is an identifier, not a secret. Local runs never touch
+  // it: they keep their own database under .wrangler/ (or --persist-to).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aqm",
+      "database_id": "99503679-567a-4028-97bc-b0266fd73730",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // One schedule for every periodic job (see "Уведомления" and "Хранение" in the design).
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+
+  "vars": {
+    // .dev.vars points this at tools/pushover-stub.mjs for local runs.
+    "PUSHOVER_URL": "https://api.pushover.net/1/messages.json"
+  },
+
+  "send_metrics": false
+}

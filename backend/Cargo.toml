@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+# `cargo test` in this folder runs the pure crates on this computer.
+# The Worker itself (crates/worker) is built for wasm32 by its own command.
+default-members = ["crates/model", "crates/otlp", "crates/alerts"]
+
+[workspace.package]
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aqm-model = { path = "crates/model" }
+aqm-otlp = { path = "crates/otlp" }
+aqm-alerts = { path = "crates/alerts" }
+# Worker only (crates/worker, built for wasm32 by worker-build).
+worker = { version = "0.9", features = ["d1"] }
+# Exactly the wasm-bindgen CLI the dev shell provides (flake.nix); change both together.
+wasm-bindgen = "=0.2.130"
+futures-util = { version = "0.3", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+subtle = { version = "2.6", default-features = false }
+base64 = { version = "0.23", default-features = false, features = ["alloc"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

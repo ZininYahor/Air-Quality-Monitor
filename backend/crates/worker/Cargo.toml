@@ -1,0 +1,23 @@
+[package]
+name = "aqm-worker"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+# Built for wasm32 by worker-build (`npm run build`). The pure helpers also
+# compile natively, so `cargo test -p aqm-worker` runs their unit tests.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aqm-model.workspace = true
+aqm-otlp.workspace = true # used by ingest.rs (a cargo unused-dependency warning until then)
+aqm-alerts.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+worker.workspace = true
+wasm-bindgen.workspace = true
+futures-util.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+base64.workspace = true
