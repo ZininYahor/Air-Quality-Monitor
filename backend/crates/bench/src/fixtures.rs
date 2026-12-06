@@ -412,6 +412,7 @@ pub fn cron_evaluation(
                 RuleKind::Missing => aqm_alerts::step_missing(
                     rule,
                     *prev,
+                    device.last_seen - 86_400,
                     device.last_seen,
                     device.last_ts,
                     *found.get(&i)?,

@@ -20,7 +20,9 @@ use aqm_model::{PushoverMessage, SendOutcome};
 use futures_util::future::{select, Either};
 use serde::Serialize;
 use wasm_bindgen::JsValue;
-use worker::web_sys::{Headers as JsHeaders, Request as JsRequest, RequestInit as JsRequestInit};
+use worker::web_sys::{
+    Headers as JsHeaders, Request as JsRequest, RequestInit as JsRequestInit, RequestRedirect,
+};
 use worker::{AbortController, Delay, Env, Fetch, Request};
 
 pub const PUSHOVER_TOKEN: &str = "PUSHOVER_TOKEN";
@@ -56,6 +58,13 @@ pub async fn send(env: &Env, message: &PushoverMessage) -> SendOutcome {
         };
     };
 
+    if crate::http::router::require_https(&url).is_err() {
+        return SendOutcome::Refused {
+            status: None,
+            reason: format!("not sent: {PUSHOVER_URL} must use https"),
+        };
+    }
+
     let body = match serde_json::to_string(&Body {
         token: &token,
         user: &user,
@@ -86,6 +95,9 @@ pub async fn send(env: &Env, message: &PushoverMessage) -> SendOutcome {
                 .map_err(|err| format!("no answer: {err}"))?;
             let status = response.status_code();
             if status == 200 {
+                // Consume the tiny Pushover JSON body so workerd releases the
+                // outbound connection slot immediately (6-slot limit per run).
+                let _ = response.bytes().await;
                 return Ok(SendOutcome::Accepted);
             }
             // The body only matters for the error reason; an unreadable body is not fatal.
@@ -112,6 +124,7 @@ fn build_request(url: &str, body: String) -> worker::Result<Request> {
     headers.set("Content-Type", "application/json")?;
     let init = JsRequestInit::new();
     init.set_method("POST");
+    init.set_redirect(RequestRedirect::Manual);
     init.set_headers(headers.as_ref());
     let js_body = JsValue::from_str(&body);
     init.set_body(&js_body);

@@ -8,7 +8,7 @@
 // ============================================
 // Counts SPS30 measurement-mode time since the last fan cleaning and says when the
 // next cleaning is due. It has no Arduino dependencies (the caller passes millis()
-// and does the storing), so it can be tested on a computer: see test/.
+// and does the storing), so it can be tested on a computer: see firmware/test/.
 //
 // The caller persists the values handed out by tick() / markCleaned() /
 // markCleaningFailed(). A persisted value is rounded UP to a multiple of saveStepS

@@ -600,6 +600,18 @@ fn needs_state_reset_when_the_device_changes() {
 }
 
 #[test]
+fn needs_state_reset_when_op_changes() {
+    let old = stored();
+    let new = RuleInput {
+        op: Some(Op::Lt),
+        fire_at: Some(15.0),
+        clear_at: Some(18.0),
+        ..same_input(&old)
+    };
+    assert!(needs_state_reset(&old, &new, DEVICE_A));
+}
+
+#[test]
 fn needs_state_reset_false_for_edits_that_keep_the_state() {
     let old = stored();
     let edits = [
@@ -613,10 +625,6 @@ fn needs_state_reset_false_for_edits_that_keep_the_state() {
         },
         RuleInput {
             clear_at: None,
-            ..same_input(&old)
-        },
-        RuleInput {
-            op: Some(Op::Lt),
             ..same_input(&old)
         },
         RuleInput {
@@ -635,7 +643,6 @@ fn needs_state_reset_false_for_edits_that_keep_the_state() {
         RuleInput {
             fire_at: Some(50.0),
             clear_at: Some(20.0),
-            op: Some(Op::Lt),
             hold_s: 900,
             title: "Другой заголовок".to_owned(),
             priority: Priority::Quiet,

@@ -43,7 +43,7 @@
           rust = pkgs.rust-bin.stable.latest.default.override {
             targets = [ "wasm32-unknown-unknown" ];
           };
-          # Must match the `wasm-bindgen` version pinned in crates/worker/Cargo.toml.
+          # Must match the `wasm-bindgen` version pinned in backend/Cargo.toml.
           wasmBindgen = pkgs.wasm-bindgen-cli_0_2_130;
         in
         {

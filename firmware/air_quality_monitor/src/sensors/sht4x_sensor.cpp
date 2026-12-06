@@ -32,9 +32,9 @@ bool SHT4xSensor::begin() {
   Serial.print(sensorName);
   Serial.println(" sensor...");
 
-  // Move the I2C controller to this sensor's pins first: the driver calls Wire.begin()
-  // without pins, which would keep the pins of the bus used last
-  if (!bus.select()) {
+  // Reset/select the I2C controller on this sensor's pins (releasing any stuck SDA
+  // line if a brownout happened mid-read): the driver calls Wire.begin() without pins.
+  if (!bus.recover()) {
     Serial.print("✗ ");
     Serial.print(sensorName);
     Serial.println(": I2C bus not available");

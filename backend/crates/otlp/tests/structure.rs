@@ -260,21 +260,21 @@ fn null_in_optional_places_alone_gives_no_values() {
 
 #[test]
 fn escaped_metric_name_still_matches_a_known_metric() {
-    for name in [r"pm2_5_mass", r"pm2_5_mass", r"pm2_5_mass"] {
+    for name in [r"pm2_5_\u006dass", r"\u0070m2_5_mass", r"pm2_5_mas\u0073"] {
         let batch = ok(&packet(&[simple(name, "2.5")]));
         assert_eq!(value(&batch, "pm2_5_mass"), Some(2.5), "{name}");
         assert!(batch.extra.is_empty(), "{name}");
     }
-    let batch = ok(&packet(&[simple(r"temperature_celsius", "20")]));
+    let batch = ok(&packet(&[simple(r"temperature_\u0063elsius", "20")]));
     assert_eq!(value(&batch, "temperature_celsius"), Some(20.0));
 }
 
 #[test]
 fn escaped_unknown_metric_name_is_decoded_in_extra() {
     let batch = ok(&packet(&[
-        simple(r"café_ppm", "1"),
+        simple(r"caf\u00e9_ppm", "1"),
         simple("na\\\"me", "2"),
-        simple(r"sm😀ke", "3"),
+        simple(r"sm\ud83d\ude00ke", "3"),
     ]));
     assert_eq!(
         batch.extra,
@@ -295,12 +295,12 @@ fn escaped_and_raw_non_ascii_strings_are_decoded() {
         )])
     };
     let cases = [
-        (r"Küche", "Küche"),
+        (r"K\u00fcche", "Küche"),
         ("Küche", "Küche"),
-        (r"Über", "Über"),
+        (r"\u00dcber", "Über"),
         (r#"a\"b"#, "a\"b"),
         (r"tab\there", "tab\there"),
-        (r"😀", "😀"),
+        (r"\ud83d\ude00", "😀"),
         ("日本語", "日本語"),
     ];
     for (raw, want) in cases {
@@ -310,10 +310,10 @@ fn escaped_and_raw_non_ascii_strings_are_decoded() {
 
     // The same for device_id and service.version.
     let body = wrap(&[rm(
-        &resource(r"vér"),
+        &resource(r"v\u00e9r"),
         &[scope(&[metric(
             "pm2_5_mass",
-            &[dp_attrs(&[("device_id", r"dévice")], "2.5")],
+            &[dp_attrs(&[("device_id", r"d\u00e9vice")], "2.5")],
         )])],
     )]);
     let batch = ok(&body);
@@ -323,7 +323,7 @@ fn escaped_and_raw_non_ascii_strings_are_decoded() {
 
 #[test]
 fn escaped_key_still_matches_the_attribute() {
-    let point = r#"{"attributes":[{"key":"location","value":{"stringValue":"room"}},{"key":"device_id","value":{"stringValue":"dev"}}],"asDouble":2.5}"#;
+    let point = r#"{"attributes":[{"key":"\u006cocation","value":{"stringValue":"room"}},{"key":"device_\u0069d","value":{"stringValue":"dev"}}],"asDouble":2.5}"#;
     let batch = ok(&packet(&[metric("pm2_5_mass", &[point.to_owned()])]));
     assert_eq!(batch.location.as_deref(), Some("room"));
     assert_eq!(batch.device_key, "dev");

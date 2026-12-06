@@ -33,7 +33,10 @@ mod wire;
 use std::collections::BTreeSet;
 use std::fmt;
 
-use aqm_model::{metric_index, Batch, DEFAULT_DEVICE_KEY, MAX_CLOCK_SKEW_S, METRIC_COUNT};
+use aqm_model::{
+    metric_index, Batch, DEFAULT_DEVICE_KEY, MAX_CLOCK_SKEW_S, MAX_FUTURE_CLOCK_SKEW_S,
+    METRIC_COUNT,
+};
 use serde::{Serialize, Serializer};
 
 use wire::{KeyValue, Request};
@@ -166,12 +169,15 @@ impl Serialize for ExtraMap<'_> {
     }
 }
 
-/// Applies the clock rule to the device time.
+/// Applies the clock rule to the device time: allows up to `MAX_CLOCK_SKEW_S`
+/// behind `now` and at most `MAX_FUTURE_CLOCK_SKEW_S` ahead of `now`.
 fn sample_time(device_nanos: Option<u64>, now: i64) -> i64 {
     // u64::MAX / 1e9 is about 1.8e10, so the cast cannot wrap.
     let device_s = device_nanos.map(|nanos| (nanos / 1_000_000_000) as i64);
+    let min_ts = now.saturating_sub(MAX_CLOCK_SKEW_S);
+    let max_ts = now.saturating_add(MAX_FUTURE_CLOCK_SKEW_S);
     match device_s {
-        Some(ts) if ts.abs_diff(now) <= MAX_CLOCK_SKEW_S.unsigned_abs() => ts,
+        Some(ts) if ts >= min_ts && ts <= max_ts => ts,
         _ => now,
     }
 }

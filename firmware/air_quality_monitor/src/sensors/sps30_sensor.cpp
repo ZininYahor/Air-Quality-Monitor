@@ -84,8 +84,8 @@ bool SPS30Sensor::begin() {
   Serial.print(sensorName);
   Serial.println(" sensor...");
 
-  // Move the I2C controller to this sensor's pins
-  if (!bus.select()) {
+  // Reset/select the I2C controller on this sensor's pins (releasing any stuck SDA line)
+  if (!bus.recover()) {
     Serial.print("✗ ");
     Serial.print(sensorName);
     Serial.println(": I2C bus not available");

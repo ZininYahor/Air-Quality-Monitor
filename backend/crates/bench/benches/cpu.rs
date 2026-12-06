@@ -18,16 +18,15 @@ use std::collections::HashMap;
 use aqm_bench::fixtures::{self as fx, CronDevice};
 use aqm_bench::{Options, Runner};
 use aqm_model::{
-    AlertState, AlertsResponse, Batch, DeviceJson, EventJson, LatestResponse, NewEvent, Rule,
-    RuleState, METRICS,
+    AlertsResponse, Batch, DeviceJson, EventJson, LatestResponse, NewEvent, Rule, RuleState,
 };
 use aqm_worker::auth::{allows, Access};
 use aqm_worker::cron::{self, Outgoing};
 use aqm_worker::db::{EventRow, KeyedState, RuleRow, StateRow};
 use aqm_worker::ingest::{evaluate, redact};
-use aqm_worker::read;
+use aqm_worker::read::{self, SampleRow};
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 fn main() {
     let options = match Options::from_args(std::env::args().skip(1)) {
@@ -380,11 +379,12 @@ fn reads(r: &mut Runner) {
     let sample = fx::latest_sample_row();
     let alerts = fx::active_alert_rows(2);
     let latest = || {
-        let row: Map<String, Value> = serde_json::from_str(&sample).expect("row");
-        let ts = row.get("ts").and_then(Value::as_i64).expect("ts");
-        let mut values = read::sample_values(&row);
-        if let Some(Value::String(extra)) = row.get("extra") {
-            read::merge_extra(&mut values, extra).expect("extra");
+        let mut row: SampleRow = serde_json::from_str(&sample).expect("row");
+        let ts = row.ts;
+        let extra = row.extra.take();
+        let mut values = row.into_values();
+        if let Some(extra) = extra {
+            read::merge_extra(&mut values, &extra).expect("extra");
         }
         let body = LatestResponse {
             device: DeviceJson {
@@ -554,7 +554,4 @@ fn crons(r: &mut Runner) {
         "10 retry rows + 20 new events → 10 queued, + 10 Pushover bodies",
         queue,
     );
-
-    // Unused-import guard for the names the cron loop needs.
-    let _ = (AlertState::Ok, METRICS.len());
 }

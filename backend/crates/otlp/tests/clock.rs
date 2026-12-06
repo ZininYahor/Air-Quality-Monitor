@@ -2,7 +2,7 @@
 
 mod common;
 
-use aqm_model::MAX_CLOCK_SKEW_S;
+use aqm_model::{MAX_CLOCK_SKEW_S, MAX_FUTURE_CLOCK_SKEW_S};
 use aqm_otlp::parse;
 use common::*;
 
@@ -26,18 +26,21 @@ fn quoted(nanos: &str) -> String {
 }
 
 #[test]
-fn skew_of_exactly_600_keeps_device_time() {
+fn skew_within_bounds_keeps_device_time() {
     let device = quoted(NOW_NANOS);
     assert_eq!(MAX_CLOCK_SKEW_S, 600, "the scope is written for 600 s");
-    for now in [DEVICE_S - 600, DEVICE_S, DEVICE_S + 600] {
+    assert_eq!(MAX_FUTURE_CLOCK_SKEW_S, 30);
+    // Up to 30 s ahead (now = DEVICE_S - 30) and up to 600 s behind (now = DEVICE_S + 600).
+    for now in [DEVICE_S - 30, DEVICE_S, DEVICE_S + 600] {
         assert_eq!(ts_of(Some(&device), now), DEVICE_S, "now = {now}");
     }
 }
 
 #[test]
-fn skew_of_601_gives_now() {
+fn skew_outside_bounds_gives_now() {
     let device = quoted(NOW_NANOS);
-    for now in [DEVICE_S - 601, DEVICE_S + 601] {
+    // 31 s ahead (now = DEVICE_S - 31) or 601 s behind (now = DEVICE_S + 601).
+    for now in [DEVICE_S - 31, DEVICE_S - 600, DEVICE_S + 601] {
         assert_eq!(ts_of(Some(&device), now), now, "now = {now}");
     }
 }

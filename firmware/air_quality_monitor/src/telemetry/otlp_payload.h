@@ -11,7 +11,7 @@
 // OTLP/HTTP JSON payload for a batch of gauge metrics
 // ============================================
 // Header-only and free of Arduino types, so the same code runs in a test on a
-// computer, where its output is compared with a stored payload (see test/).
+// computer, where its output is compared with a stored payload (see firmware/test/).
 // TOutput is a string type ArduinoJson can write to: Arduino String on the device,
 // std::string in the test.
 //

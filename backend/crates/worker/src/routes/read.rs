@@ -25,7 +25,7 @@ use aqm_model::{
     ONLINE_WINDOW_S,
 };
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 use worker::{console_warn, Context, D1Database, D1PreparedStatement, D1Result, Env, Request};
 
 use crate::db;
@@ -217,49 +217,51 @@ impl DeviceRow {
 
 /// Typed `samples` row for `GET /v1/latest`: avoids pulling `serde_json::Value`
 /// deserialization from `JsValue` into the hot `/v1/latest` cold-start path.
-#[derive(Clone, Debug, Deserialize)]
-struct SampleRow {
-    ts: i64,
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct SampleRow {
     #[serde(default)]
-    temperature_celsius: Option<f64>,
+    pub ts: i64,
     #[serde(default)]
-    humidity_percent: Option<f64>,
+    pub temperature_celsius: Option<f64>,
     #[serde(default)]
-    pm1_0_mass: Option<f64>,
+    pub humidity_percent: Option<f64>,
     #[serde(default)]
-    pm2_5_mass: Option<f64>,
+    pub pm1_0_mass: Option<f64>,
     #[serde(default)]
-    pm4_0_mass: Option<f64>,
+    pub pm2_5_mass: Option<f64>,
     #[serde(default)]
-    pm10_mass: Option<f64>,
+    pub pm4_0_mass: Option<f64>,
     #[serde(default)]
-    pm0_5_count: Option<f64>,
+    pub pm10_mass: Option<f64>,
     #[serde(default)]
-    pm1_0_count: Option<f64>,
+    pub pm0_5_count: Option<f64>,
     #[serde(default)]
-    pm2_5_count: Option<f64>,
+    pub pm1_0_count: Option<f64>,
     #[serde(default)]
-    pm4_0_count: Option<f64>,
+    pub pm2_5_count: Option<f64>,
     #[serde(default)]
-    pm10_count: Option<f64>,
+    pub pm4_0_count: Option<f64>,
     #[serde(default)]
-    typical_particle_size: Option<f64>,
+    pub pm10_count: Option<f64>,
     #[serde(default)]
-    sps30_fan_cleaning_age: Option<f64>,
+    pub typical_particle_size: Option<f64>,
     #[serde(default)]
-    sps30_device_status: Option<f64>,
+    pub sps30_fan_cleaning_age: Option<f64>,
     #[serde(default)]
-    case_fan_speed: Option<f64>,
+    pub sps30_device_status: Option<f64>,
     #[serde(default)]
-    wifi_rssi: Option<f64>,
+    pub case_fan_speed: Option<f64>,
     #[serde(default)]
-    heap_free: Option<f64>,
+    pub wifi_rssi: Option<f64>,
     #[serde(default)]
-    extra: Option<String>,
+    pub heap_free: Option<f64>,
+    #[serde(default)]
+    pub extra: Option<String>,
 }
 
 impl SampleRow {
-    fn into_values(self) -> BTreeMap<String, f64> {
+    /// Extracts every finite metric column into a sorted map keyed by metric name.
+    pub fn into_values(self) -> BTreeMap<String, f64> {
         let cols: [Option<f64>; aqm_model::METRIC_COUNT] = [
             self.temperature_celsius,
             self.humidity_percent,
@@ -394,18 +396,6 @@ pub fn is_online(last_seen: i64, now: i64) -> bool {
 /// server clock (allowed up to `MAX_CLOCK_SKEW_S`) reads as 0, not negative.
 pub fn age_s(ts: i64, now: i64) -> i64 {
     now.saturating_sub(ts).max(0)
-}
-
-/// The metric columns of a `samples` row that hold a finite number, by name.
-/// `NULL` columns (metric not in the packet) are left out.
-pub fn sample_values(row: &Map<String, Value>) -> BTreeMap<String, f64> {
-    METRICS
-        .iter()
-        .filter_map(|name| {
-            let value = row.get(*name)?.as_f64().filter(|v| v.is_finite())?;
-            Some(((*name).to_owned(), value))
-        })
-        .collect()
 }
 
 /// Adds the entries of `samples.extra` (a JSON object of name → number) to

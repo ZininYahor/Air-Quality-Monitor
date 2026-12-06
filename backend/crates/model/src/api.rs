@@ -15,9 +15,15 @@ pub const DEFAULT_DEVICE_KEY: &str = "default";
 /// A request body larger than this is refused with 413 before it is parsed.
 pub const MAX_BODY_BYTES: usize = 64 * 1024;
 
-/// The sample time comes from the device clock unless it differs from the
-/// server clock by more than this; then the server time is used.
+/// The sample time comes from the device clock when it is at most this many
+/// seconds behind the server clock (and at most [`MAX_FUTURE_CLOCK_SKEW_S`]
+/// ahead); otherwise the server time is used.
 pub const MAX_CLOCK_SKEW_S: i64 = 600;
+
+/// Maximum seconds a device timestamp may run ahead of the server clock before
+/// falling back to server time (prevents a briefly fast clock from pinning
+/// `devices.last_ts` in the future after NTP steps back).
+pub const MAX_FUTURE_CLOCK_SKEW_S: i64 = 30;
 
 /// `GET /v1/latest` reports the device as online while its last packet is at
 /// most this old (three send intervals of 50 s).

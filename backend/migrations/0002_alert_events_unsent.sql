@@ -1,4 +1,4 @@
--- Retry queue of the schedule (crates/worker/src/cron.rs, retry_candidates):
+-- Retry queue of the schedule (crates/worker/src/jobs/cron.rs, retry_candidates):
 -- only events Pushover has neither accepted nor refused are in this index, so
 -- the 5-minute run reads just the pending rows of its time window instead of
 -- scanning the newest alert_events. Settled events (the vast majority) leave

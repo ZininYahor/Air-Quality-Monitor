@@ -1,14 +1,14 @@
 //! Native tests for the pure helpers of `read`: `device_param`, `is_online`,
-//! `age_s`, `sample_values`, `merge_extra` and `sort_events`.
+//! `age_s`, `SampleRow::into_values`, `merge_extra` and `sort_events`.
 
 use std::collections::BTreeMap;
 
 use aqm_model::{EventJson, EventKind, Priority, METRICS, ONLINE_WINDOW_S};
 use aqm_worker::error::ApiError;
 use aqm_worker::read::{
-    age_s, device_param, is_online, merge_extra, query_of_url, sample_values, sort_events,
+    age_s, device_param, is_online, merge_extra, query_of_url, sort_events, SampleRow,
 };
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 // ---------------------------------------------------------------------------
 // device_param
@@ -89,6 +89,28 @@ fn device_param_ignores_other_parameters() {
     assert_eq!(param("limit=5&other=").unwrap(), None);
 }
 
+#[test]
+fn query_of_url_strips_fragment_and_handles_malformed_percent_escapes() {
+    assert_eq!(
+        device_param(query_of_url("https://aqm.example/v1/latest?device=s1#frag"))
+            .unwrap()
+            .as_deref(),
+        Some("s1")
+    );
+    assert_eq!(
+        device_param(query_of_url("https://aqm.example/v1/latest#device=s1")).unwrap(),
+        None
+    );
+    // Malformed / truncated percent-escapes pass through literally without panic.
+    assert_eq!(param("device=a%ZZb").unwrap().as_deref(), Some("a%ZZb"));
+    assert_eq!(param("device=a%2").unwrap().as_deref(), Some("a%2"));
+    // Invalid UTF-8 byte sequence becomes lossy replacement character.
+    assert_eq!(
+        param("device=a%FFb").unwrap().as_deref(),
+        Some("a\u{FFFD}b")
+    );
+}
+
 // ---------------------------------------------------------------------------
 // is_online
 // ---------------------------------------------------------------------------
@@ -151,24 +173,23 @@ fn age_s_does_not_overflow_on_extreme_values() {
 }
 
 // ---------------------------------------------------------------------------
-// sample_values
+// SampleRow::into_values
 // ---------------------------------------------------------------------------
 
-fn object(value: Value) -> Map<String, Value> {
-    match value {
-        Value::Object(map) => map,
-        other => panic!("not an object: {other}"),
-    }
+fn sample_row(value: Value) -> SampleRow {
+    serde_json::from_value(value).expect("valid SampleRow JSON")
 }
 
 #[test]
-fn sample_values_keeps_every_metric_number() {
-    let mut row = Map::new();
-    row.insert("ts".to_owned(), json!(NOW));
+fn sample_row_keeps_every_metric_number_in_metrics_order() {
+    let mut map = serde_json::Map::new();
+    map.insert("ts".to_owned(), json!(NOW));
     for (i, name) in METRICS.iter().enumerate() {
-        row.insert((*name).to_owned(), json!(i as f64 + 0.5));
+        map.insert((*name).to_owned(), json!(i as f64 + 0.5));
     }
-    let values = sample_values(&row);
+    let row = sample_row(Value::Object(map));
+    assert_eq!(row.ts, NOW);
+    let values = row.into_values();
     assert_eq!(values.len(), METRICS.len());
     for (i, name) in METRICS.iter().enumerate() {
         assert_eq!(values.get(*name), Some(&(i as f64 + 0.5)), "{name}");
@@ -176,40 +197,52 @@ fn sample_values_keeps_every_metric_number() {
 }
 
 #[test]
-fn sample_values_empty_row_is_empty() {
-    assert!(sample_values(&Map::new()).is_empty());
-}
+fn sample_row_empty_or_nulls_are_omitted() {
+    let row = sample_row(json!({ "ts": NOW }));
+    assert!(row.into_values().is_empty());
 
-#[test]
-fn sample_values_drops_everything_that_is_not_a_number() {
-    let row = object(json!({
+    let row = sample_row(json!({
         "ts": NOW,
         "temperature_celsius": 21.5,
         "humidity_percent": null,
-        "pm2_5_mass": "12.3",
-        "pm10_mass": true,
-        "pm1_0_mass": false,
-        "pm4_0_mass": { "value": 1.0 },
-        "pm0_5_count": [1.0, 2.0],
-        // pm1_0_count, ... are missing altogether.
+        "pm2_5_mass": null,
     }));
-    let values = sample_values(&row);
     assert_eq!(
-        values,
+        row.into_values(),
         BTreeMap::from([("temperature_celsius".to_owned(), 21.5)])
     );
 }
 
 #[test]
-fn sample_values_json_integers_come_out_as_f64() {
-    let row = object(json!({
+fn sample_row_drops_non_finite_values() {
+    let mut row = SampleRow {
+        ts: NOW,
+        temperature_celsius: Some(21.5),
+        humidity_percent: Some(f64::NAN),
+        pm2_5_mass: Some(f64::INFINITY),
+        pm10_mass: Some(f64::NEG_INFINITY),
+        ..SampleRow::default()
+    };
+    row.case_fan_speed = Some(2897.0);
+    assert_eq!(
+        row.into_values(),
+        BTreeMap::from([
+            ("case_fan_speed".to_owned(), 2897.0),
+            ("temperature_celsius".to_owned(), 21.5),
+        ])
+    );
+}
+
+#[test]
+fn sample_row_json_integers_come_out_as_f64() {
+    let row = sample_row(json!({
         "ts": NOW,
         "wifi_rssi": -61,
         "heap_free": 183_000,
         "sps30_device_status": 0,
         "case_fan_speed": 1200,
     }));
-    let values = sample_values(&row);
+    let values = row.into_values();
     assert_eq!(values.get("wifi_rssi"), Some(&-61.0));
     assert_eq!(values.get("heap_free"), Some(&183_000.0));
     assert_eq!(values.get("sps30_device_status"), Some(&0.0));
@@ -218,21 +251,20 @@ fn sample_values_json_integers_come_out_as_f64() {
 }
 
 #[test]
-fn sample_values_never_includes_ts_or_extra() {
-    let row = object(json!({
+fn sample_row_never_includes_ts_extra_or_unknown_columns() {
+    let row = sample_row(json!({
         "ts": NOW,
         "extra": "{\"custom\": 3}",
         "temperature_celsius": 20.0,
+        "unknown_column": 1.0,
     }));
-    let values = sample_values(&row);
+    assert_eq!(row.extra.as_deref(), Some("{\"custom\": 3}"));
+    let values = row.into_values();
     assert!(!values.contains_key("ts"));
     assert!(!values.contains_key("extra"));
     assert!(!values.contains_key("custom"));
+    assert!(!values.contains_key("unknown_column"));
     assert_eq!(values.len(), 1);
-
-    // Numeric `ts` / `extra` and unknown columns stay out as well.
-    let row = object(json!({ "ts": NOW, "extra": 5, "unknown_column": 1.0 }));
-    assert!(sample_values(&row).is_empty());
 }
 
 // ---------------------------------------------------------------------------

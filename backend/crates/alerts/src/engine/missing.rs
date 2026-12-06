@@ -7,11 +7,13 @@ use crate::text;
 
 /// One schedule run of a `missing` rule for one device.
 ///
+/// - `first_seen`: `devices.first_seen` (server clock).
 /// - `last_seen`: `devices.last_seen` (server clock).
 /// - `last_ts`: `devices.last_ts`, the time of the newest sample (sample clock).
 /// - `metric_ts`: time of the newest sample that has the rule's metric (sample
-///   clock); `None` = no such sample, which counts as missing. The search may
-///   stop `hold_s` before `last_ts`: anything older is missing anyway.
+///   clock); `None` = no such sample in the lookback window, which counts as
+///   missing only once the device has been known for longer than `hold_s` (so
+///   a brand-new device whose SPS30 is still warming up does not false-fire).
 /// - `now`: server time.
 ///
 /// The gap is measured on the sample clock (`last_ts - metric_ts`), so a device
@@ -22,6 +24,7 @@ use crate::text;
 pub fn step_missing(
     rule: &Rule,
     prev: Option<&RuleState>,
+    first_seen: i64,
     last_seen: i64,
     last_ts: i64,
     metric_ts: Option<i64>,
@@ -37,7 +40,10 @@ pub fn step_missing(
         return Step::default();
     }
     let hold_s = rule.hold_s.max(0);
-    let missing = metric_ts.is_none_or(|t| last_ts.saturating_sub(t) > hold_s);
+    let missing = match metric_ts {
+        Some(t) => last_ts.saturating_sub(t) > hold_s,
+        None => now.saturating_sub(first_seen) > hold_s,
+    };
     match (prev.filter(|p| p.state.is_active()), metric_ts) {
         (None, _) if missing => {
             // How long ago the metric was last seen; unknown = at least hold_s.

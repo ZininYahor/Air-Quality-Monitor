@@ -172,6 +172,10 @@ fn target_new_builds_the_url_and_the_header_from_the_helpers() {
         target.authorization,
         "Basic MTIzNDU2OmR1bW15LWdyYWZhbmEtdG9rZW4="
     );
+    let debug = format!("{target:?}");
+    assert!(debug.contains("[REDACTED]"), "{debug}");
+    assert!(!debug.contains("MTIzNDU2"), "{debug}");
+    assert!(!debug.contains("dummy-grafana-token"), "{debug}");
 }
 
 // ---------------------------------------------------------------------------

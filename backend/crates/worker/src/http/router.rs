@@ -83,20 +83,43 @@ pub fn require_https(raw_url: &str) -> Result<(), ApiError> {
     let Some((scheme, rest)) = raw_url.split_once("://") else {
         return Err(ApiError::bad_request("HTTPS is required"));
     };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') {
+        return Err(ApiError::bad_request("HTTPS is required"));
+    }
     if scheme.eq_ignore_ascii_case("https") {
         return Ok(());
     }
     if scheme.eq_ignore_ascii_case("http") {
-        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-        let host = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
-        let bare = if let Some(v6) = host.strip_prefix('[') {
-            v6.split_once(']').map_or(host, |(addr, _)| addr)
+        let bare = if let Some(v6) = authority.strip_prefix('[') {
+            let Some((addr, after)) = v6.split_once(']') else {
+                return Err(ApiError::bad_request("HTTPS is required"));
+            };
+            if !valid_optional_port(after) {
+                return Err(ApiError::bad_request("HTTPS is required"));
+            }
+            addr
+        } else if let Some((name, port)) = authority.split_once(':') {
+            if port.is_empty() || !port.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(ApiError::bad_request("HTTPS is required"));
+            }
+            name
         } else {
-            host.split_once(':').map_or(host, |(name, _)| name)
+            authority
         };
         if bare.eq_ignore_ascii_case("localhost") || bare == "127.0.0.1" || bare == "::1" {
             return Ok(());
         }
     }
     Err(ApiError::bad_request("HTTPS is required"))
+}
+
+fn valid_optional_port(after_host: &str) -> bool {
+    if after_host.is_empty() {
+        return true;
+    }
+    match after_host.strip_prefix(':') {
+        Some(port) => !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()),
+        None => false,
+    }
 }

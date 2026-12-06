@@ -1,5 +1,6 @@
-// Fixed input for the OTLP payload golden test: the metrics the firmware sends today,
-// plus one entry flagged invalid (must be left out of the payload).
+// Fixed input for the OTLP payload byte-for-byte golden test (11 valid metrics
+// plus one entry flagged invalid that must be left out of the payload). Full
+// 17-metric serialization is checked separately in test_otlp_payload.cpp.
 static const MetricEntry GOLDEN_METRICS[] = {
   {"temperature_celsius", "Current room temperature", "°C", 23.45f, true},
   {"humidity_percent", "Current room humidity", "%", 41.2f, true},

@@ -158,13 +158,6 @@ const MetricEntry* SensorRegistry::getMetrics() const {
 }
 
 // ============================================
-// Get the number of entries of the last collection
-// ============================================
-uint8_t SensorRegistry::getMetricCount() const {
-  return totalMetricCount;
-}
-
-// ============================================
 // Print the valid metrics of the last collection
 // ============================================
 void SensorRegistry::printMetrics() const {

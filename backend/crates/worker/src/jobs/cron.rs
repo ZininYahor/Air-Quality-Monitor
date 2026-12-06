@@ -74,12 +74,13 @@ pub const MAX_SENDS_PER_RUN: usize = 10;
 pub const FRESH_GRACE_S: i64 = 120;
 
 /// Retry candidates come from the partial index `idx_alert_events_unsent`
-/// (migrations/0002): only unsettled events inside the retry window are read,
-/// so a run with nothing to retry reads no `alert_events` rows at all.
+/// (migrations/0002): only unsettled events inside the retry window without an
+/// active in-flight claim lease are read.
 const RETRY_SQL: &str = "SELECT id, kind, ts, value, title, message, priority, attempts \
      FROM alert_events \
      WHERE sent_at IS NULL AND send_error IS NULL AND ts > ?1 AND ts <= ?2 \
-     ORDER BY id LIMIT ?3";
+       AND (claimed_at IS NULL OR claimed_at <= ?3) \
+     ORDER BY id LIMIT ?4";
 
 /// While a `missing` rule is not firing, its lookup reaches this much further
 /// back than `hold_s`, so the "fired" message can say how long the metric has
@@ -89,7 +90,7 @@ pub const MISSING_EXTRA_LOOKBACK_S: i64 = 900;
 /// Rules this schedule evaluates (`threshold` runs on every packet instead).
 const SCHEDULED_RULES: &str = "enabled = 1 AND kind IN ('offline', 'missing')";
 
-const DEVICES_SQL: &str = "SELECT id, last_seen, last_ts FROM devices ORDER BY id";
+const DEVICES_SQL: &str = "SELECT id, first_seen, last_seen, last_ts FROM devices ORDER BY id";
 
 /// `?1` rule, `?2` device; the values `?3`..`?8`.
 const INSERT_EVENT_SQL: &str = "INSERT INTO alert_events \
@@ -97,23 +98,29 @@ const INSERT_EVENT_SQL: &str = "INSERT INTO alert_events \
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8";
 
 /// Guard for an event when this run saw no `alert_state` row: still none, and
-/// the rule still exists (otherwise the state insert would break the batch).
+/// the rule is still enabled with the same `updated_at` (`?9`).
 const NO_STATE_GUARD: &str = " WHERE NOT EXISTS \
      (SELECT 1 FROM alert_state WHERE rule_id = ?1 AND device_id = ?2) \
-     AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1) RETURNING id";
+     AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?9) \
+     RETURNING id";
 
-/// Guard for an event when this run saw a row: it still holds `?9` / `?10`.
+/// Guard for an event when this run saw a row: it still holds `?9` / `?10` and
+/// the rule is still enabled with the same `updated_at` (`?11`).
 const SAME_STATE_GUARD: &str = " WHERE EXISTS (SELECT 1 FROM alert_state \
-     WHERE rule_id = ?1 AND device_id = ?2 AND state = ?9 AND since = ?10) RETURNING id";
+     WHERE rule_id = ?1 AND device_id = ?2 AND state = ?9 AND since = ?10) \
+     AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?11) \
+     RETURNING id";
 
 const INSERT_STATE_SQL: &str = "INSERT INTO alert_state \
      (rule_id, device_id, state, since, value, fired_at) \
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1) \
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6 \
+     WHERE EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?7) \
      ON CONFLICT (rule_id, device_id) DO NOTHING";
 
 const UPDATE_STATE_SQL: &str = "UPDATE alert_state \
      SET state = ?3, since = ?4, value = ?5, fired_at = ?6 \
-     WHERE rule_id = ?1 AND device_id = ?2 AND state = ?7 AND since = ?8";
+     WHERE rule_id = ?1 AND device_id = ?2 AND state = ?7 AND since = ?8 \
+       AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?9)";
 
 /// Through the primary key `(device_id, ts)`: one range per device, so only
 /// the rows being deleted are read.
@@ -195,6 +202,7 @@ pub async fn run(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
 #[derive(Clone, Debug, Deserialize)]
 struct DeviceRow {
     id: i64,
+    first_seen: i64,
     last_seen: i64,
     last_ts: i64,
 }
@@ -225,9 +233,11 @@ async fn retry_candidates(
         now.saturating_sub(RETRY_WINDOW_S),
         now.saturating_sub(FRESH_GRACE_S),
     );
+    let lease_cutoff = now.saturating_sub(notify::CLAIM_LEASE_S);
     let statement = db.prepare(RETRY_SQL).bind(&[
         int(window.0),
         int(window.1),
+        int(lease_cutoff),
         int(MAX_SENDS_PER_RUN as i64),
     ])?;
     tally.query();
@@ -266,9 +276,11 @@ struct Pair<'a> {
     prev: Option<&'a RuleState>,
 }
 
-/// A step that changes something, with the state it was computed from.
+/// A step that changes something, with the state and rule version it was
+/// computed from.
 struct Transition {
     rule_id: i64,
+    rule_updated_at: i64,
     device_id: i64,
     prev: Option<RuleState>,
     state: Option<RuleState>,
@@ -341,6 +353,7 @@ async fn evaluate(db: &D1Database, now: i64, tally: &mut Tally) -> worker::Resul
                 RuleKind::Missing => aqm_alerts::step_missing(
                     rule,
                     prev,
+                    device.first_seen,
                     device.last_seen,
                     device.last_ts,
                     *metric_ts.get(&i)?,
@@ -350,6 +363,7 @@ async fn evaluate(db: &D1Database, now: i64, tally: &mut Tally) -> worker::Resul
             };
             (step.state.is_some() || step.event.is_some()).then(|| Transition {
                 rule_id: rule.id,
+                rule_updated_at: rule.updated_at,
                 device_id: device.id,
                 prev: prev.cloned(),
                 state: step.state,
@@ -498,10 +512,14 @@ fn event_insert(
         text(event.priority.as_str()),
     ];
     let guard = match &transition.prev {
-        None => NO_STATE_GUARD,
+        None => {
+            values.push(int(transition.rule_updated_at));
+            NO_STATE_GUARD
+        }
         Some(prev) => {
             values.push(text(prev.state.as_str()));
             values.push(int(prev.since));
+            values.push(int(transition.rule_updated_at));
             SAME_STATE_GUARD
         }
     };
@@ -523,10 +541,14 @@ fn state_write(
         opt_int(state.fired_at),
     ];
     let sql = match &transition.prev {
-        None => INSERT_STATE_SQL,
+        None => {
+            values.push(int(transition.rule_updated_at));
+            INSERT_STATE_SQL
+        }
         Some(prev) => {
             values.push(text(prev.state.as_str()));
             values.push(int(prev.since));
+            values.push(int(transition.rule_updated_at));
             UPDATE_STATE_SQL
         }
     };

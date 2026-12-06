@@ -160,16 +160,19 @@ impl From<worker::Error> for ApiError {
 
 /// A JSON answer with the given status.
 pub fn json<T: Serialize>(status: u16, body: &T) -> ApiResult {
-    Ok(Response::from_json(body)?.with_status(status))
+    let mut response = Response::from_json(body)?.with_status(status);
+    response.headers_mut().set("cache-control", "no-store")?;
+    Ok(response)
 }
 
 /// A pre-encoded JSON answer with the given status (avoids `serde_json` on
 /// constant bodies like `"{}"` and `{"status":"ok"}`).
 pub fn static_json(status: u16, body: &str) -> ApiResult {
     let mut response = Response::ok(body)?.with_status(status);
-    response
-        .headers_mut()
-        .set("content-type", "application/json")?;
+    let headers = response.headers_mut();
+    headers.set("content-type", "application/json")?;
+    headers.set("content-length", &body.len().to_string())?;
+    headers.set("cache-control", "no-store")?;
     Ok(response)
 }
 

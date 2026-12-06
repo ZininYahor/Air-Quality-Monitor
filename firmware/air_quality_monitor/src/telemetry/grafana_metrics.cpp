@@ -43,6 +43,8 @@ bool GrafanaMetricsClient::begin(const GrafanaConfig& cfg) {
 
   // Configure WiFiClientSecure for HTTPS
 #if GRAFANA_TLS_INSECURE
+#warning "GRAFANA_TLS_INSECURE is enabled: TLS certificate verification is DISABLED"
+  Serial.println("⚠ Grafana: TLS certificate verification is DISABLED (GRAFANA_TLS_INSECURE=1)");
   client.setInsecure(); // Skip certificate validation (temporary escape hatch only)
 #else
   // Trust the root certificates built into the ESP32 core (the ESP-IDF bundle)
@@ -67,7 +69,9 @@ bool GrafanaMetricsClient::begin(const GrafanaConfig& cfg) {
 }
 
 int GrafanaMetricsClient::postPayload() {
-  http.begin(client, config.endpoint, GRAFANA_HTTPS_PORT, OTLP_METRICS_PATH, true);
+  if (!http.begin(client, config.endpoint, GRAFANA_HTTPS_PORT, OTLP_METRICS_PATH, true)) {
+    return HTTPC_ERROR_CONNECTION_REFUSED;
+  }
   http.addHeader("Content-Type", "application/json");
   return http.POST(payload);
 }
@@ -100,14 +104,23 @@ bool GrafanaMetricsClient::drainResponseBody() {
 }
 
 // Log a bounded prefix of a non-2xx response without unbounded String allocation
-// (e.g. a 30 KB Cloudflare 502 HTML page must never OOM the board).
+// (e.g. a 30 KB Cloudflare 502 HTML page must never OOM the board) and without
+// blocking until the stream timeout on small keep-alive JSON error bodies.
 void GrafanaMetricsClient::logErrorBody() {
+  int size = http.getSize();
+  if (size == 0) {
+    return;
+  }
   NetworkClient* stream = http.getStreamPtr();
   if (!stream) {
     return;
   }
+  size_t want = MAX_ERROR_BODY_BYTES;
+  if (size > 0 && (size_t)size < want) {
+    want = (size_t)size;
+  }
   char errBuf[MAX_ERROR_BODY_BYTES + 1];
-  size_t len = stream->readBytes(errBuf, MAX_ERROR_BODY_BYTES);
+  size_t len = stream->readBytes(errBuf, want);
   errBuf[len] = '\0';
   Serial.println("✗ Grafana error response:");
   Serial.println(errBuf);
@@ -161,8 +174,9 @@ SendOutcome GrafanaMetricsClient::sendBatchMetrics(const MetricEntry* metrics, u
   int httpResponseCode = postPayload();
 
   // If the server closed an idle keep-alive socket during SEND_INTERVAL, reopen
-  // cleanly and retry once so we do not lose a packet.
-  if (httpResponseCode <= 0 && reused) {
+  // cleanly and retry once so we do not lose a packet. Skip retry on read
+  // timeout because the POST was already transmitted and may still commit.
+  if (httpResponseCode <= 0 && httpResponseCode != HTTPC_ERROR_READ_TIMEOUT && reused) {
     Serial.println("↻ Keep-alive connection closed by server, reconnecting...");
     client.stop();
     http.end();

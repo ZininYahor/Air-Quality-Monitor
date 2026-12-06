@@ -10,7 +10,7 @@
 
 - `wrangler.jsonc` — настройки Worker: имя `aqm-worker`, база с привязкой `DB` и именем `aqm`, расписание раз в 5 минут, переменная `PUSHOVER_URL` (адрес настоящего Pushover).
 - `crates/` — код на Rust: `model` (общие типы), `otlp` (разбор пакета), `alerts` (правила тревог), `worker` (сам Worker: адреса, база, Pushover, расписание), `bench` (замеры процессорного времени).
-- `migrations/0001_init.sql` — схема базы.
+- `migrations/` — миграции схемы D1 (`0001_init.sql`, `0002_alert_events_unsent.sql`, `0003_alert_events_indexes_and_lease.sql`).
 - `tools/` — `dev-shell.sh` (вход в среду), `worker-build.sh` (сборка Worker в wasm), `pushover-stub.mjs` и `grafana-stub.mjs` (заглушки Pushover и Grafana для локальных запусков), `e2e.mjs` (сквозной набор тестов), `secrets-from-keychain.mjs` (загрузка секретов из связки ключей macOS), `bench-*.mjs` (замеры).
 - `flake.nix`, `flake.lock` — состав среды: Node, Rust с целью wasm32, `worker-build`, `wasm-bindgen`, `binaryen`, `esbuild`.
 - `package.json` — Wrangler 4.170.0 и скрипты `build`, `dev`, `db:migrate`, `db:list`, `stub:pushover`, `stub:grafana`, `test:e2e`, `bench`, `bench:size`, `bench:startup`, `bench:d1`, `bench:workerd`.
@@ -63,7 +63,7 @@ PUSHOVER_URL=http://127.0.0.1:8790/1/messages.json
 sh tools/dev-shell.sh npm run db:migrate
 ```
 
-Скрипт выполняет `wrangler d1 migrations apply DB --local`. Wrangler покажет `0001_init.sql` в списке и спросит подтверждение: ответьте `y`. Должно получиться: напротив `0001_init.sql` стоит значок успеха. Локальная база лежит в `.wrangler/`.
+Скрипт выполняет `wrangler d1 migrations apply DB --local`. Wrangler покажет неприменённые миграции (`0001_init.sql`, `0002_alert_events_unsent.sql`, `0003_alert_events_indexes_and_lease.sql`) и спросит подтверждение: ответьте `y`. Локальная база лежит в `.wrangler/`.
 
 Если после добавления `database_id` (раздел 3) локальная база окажется новой и пустой, выполните эту команду ещё раз.
 
@@ -91,12 +91,12 @@ curl -s http://localhost:8787/healthz
 
 Должно получиться: `{"status":"ok"}`.
 
-**7. Отправьте один эталонный пакет.** Это файл `test/otlp_payload_golden.json`, по которому проверяется и прошивка. Пароль датчика Worker проверяет по `INGEST_PASSWORD`, а имя пользователя игнорирует.
+**7. Отправьте один эталонный пакет.** Это файл `firmware/test/otlp_payload_golden.json`, по которому проверяется и прошивка. Пароль датчика Worker проверяет по `INGEST_PASSWORD`, а имя пользователя игнорирует.
 
 ```sh
 curl -i -u "aqm:local-ingest-password" \
   -H "Content-Type: application/json" \
-  --data-binary @../test/otlp_payload_golden.json \
+  --data-binary @../firmware/test/otlp_payload_golden.json \
   http://localhost:8787/otlp/v1/metrics
 ```
 
@@ -209,9 +209,9 @@ Wrangler спросит `Would you like Wrangler to add it on your behalf?`. О�
 sh tools/dev-shell.sh npx wrangler d1 migrations apply DB --remote
 ```
 
-Без `--remote` команда работает с локальной базой (так сказано в справке). Wrangler покажет `0001_init.sql` и спросит подтверждение: ответьте `y`.
+Без `--remote` команда работает с локальной базой (так сказано в справке). Wrangler покажет неприменённые миграции из `migrations/` и спросит подтверждение: ответьте `y`.
 
-Должно получиться: напротив `0001_init.sql` стоит значок успеха. Проверка:
+Должно получиться: напротив всех миграций стоит значок успеха. Проверка:
 
 ```sh
 sh tools/dev-shell.sh npx wrangler d1 migrations list DB --remote
@@ -350,7 +350,7 @@ curl -s -X POST -H "Authorization: Bearer <ADMIN_TOKEN>" <URL>/v1/alerts/test
 ```sh
 curl -i -u "aqm:<INGEST_PASSWORD>" \
   -H "Content-Type: application/json" \
-  --data-binary @../test/otlp_payload_golden.json \
+  --data-binary @../firmware/test/otlp_payload_golden.json \
   <URL>/otlp/v1/metrics
 ```
 
@@ -508,11 +508,11 @@ curl -i -X DELETE -H "Authorization: Bearer <ADMIN_TOKEN>" <URL>/v1/alerts/rules
 
 ## 7. Переключение датчика
 
-**Состояние на 6 декабря 2026.** Датчик переключён с 2 декабря 2026. Плата XIAO ESP32-C6 прошита, шлёт пакеты в Worker и получает ответ 200; на сервере устройство называется `sensor-001`. С 6 декабря включена пересылка из раздела 9: Worker сохраняет пакеты в D1 и сразу пересылает их в Grafana Cloud. Прежние значения сохранены в проекте: адрес Grafana лежит комментарием в `config.cpp`, логин и токен — комментариями в `secrets.h` (и в связке ключей macOS, служба `aqm-worker`). Откат напрямую на Grafana требует перепрошивки. Пункты ниже описывают, что сделано и как это повторить.
+**Состояние на 6 декабря 2026.** Датчик переключён с 2 декабря 2026. Плата XIAO ESP32-C6 прошита, шлёт пакеты в Worker и получает ответ 200; на сервере устройство называется `sensor-001`. С 6 декабря включена пересылка из раздела 9: Worker сохраняет пакеты в D1 и сразу пересылает их в Grafana Cloud. Прежние значения сохранены в проекте: адрес Grafana лежит комментарием в `firmware/air_quality_monitor/src/config/config.cpp`, логин и токен — комментариями в `firmware/air_quality_monitor/secrets.h` (и в связке ключей macOS, служба `aqm-worker`). Откат напрямую на Grafana требует перепрошивки. Пункты ниже описывают, что сделано и как это повторить.
 
 Путь `/otlp/v1/metrics`, порт 443, формат пакета и способ авторизации (Basic) остаются прежними. Код сборки пакета не меняется.
 
-**1. Значения.** Имена в `secrets.h` берутся из `secrets.example.h`. Читать сам `secrets.h` для этого не нужно.
+**1. Значения.** Имена в `firmware/air_quality_monitor/secrets.h` берутся из `firmware/air_quality_monitor/secrets.example.h`. Читать сам `secrets.h` для этого не нужно.
 
 | Что | Новое значение |
 | --- | --- |
@@ -546,26 +546,26 @@ openssl s_client -showcerts -connect aqm-worker.<поддомен>.workers.dev:4
 
 Как вернуть закреплённый корень, если он понадобится. Файл `grafana_ca.h` оставлен в проекте (в нём корень Grafana) и сейчас не подключён. В `grafana_metrics.cpp` верните строку `#include "grafana_ca.h"` и замените `client.useBuiltinCACertBundle();` на `client.setCACert(GRAFANA_ROOT_CA);`. В `grafana_ca.h` между `R"EOF(` и `)EOF"` положите PEM нужного корня; `setCACert` принимает и несколько блоков подряд (так следует из исходников ядра, на плате не пробовалось). Флаг `GRAFANA_TLS_INSECURE` оставьте равным `0`.
 
-**3. Сборка под плату и прошивка.** `arduino-cli` глобально не установлен, он берётся через Nix. Из корня репозитория:
+**3. Сборка под плату и прошивка.** Из корня репозитория проще всего использовать цели `Makefile` (`make fw-test`, `make fw-build`, `make fw-ports`, `make fw-flash`). Напрямую через Nix:
 
 ```sh
-nix shell --inputs-from "path:$PWD/backend/target/dev-shell" nixpkgs#arduino-cli -c sh test/build_all.sh
+nix shell --inputs-from "path:$PWD/backend/target/dev-shell" nixpkgs#arduino-cli -c sh firmware/test/build_all.sh
 ```
 
-Скрипт собирает прошивку для двух плат со всеми предупреждениями и удаляет результат сборки вместе с временными файлами, потому что в них лежат пароли из `secrets.h`. Параметр `--inputs-from` берёт тот же набор пакетов Nix, что и среда бэкенда; папка `backend/target/dev-shell` появляется после первого запуска `tools/dev-shell.sh`. Результат 2 декабря 2026: обе платы собрались без предупреждений; для XIAO ESP32-C6 прошивка занимает 1 259 000 байт, это 96 % места под программу.
+Скрипт собирает прошивку для двух плат (`PartitionScheme=huge_app`) со всеми предупреждениями и удаляет результат сборки вместе с временными файлами, потому что в них лежат пароли из `secrets.h`. Параметр `--inputs-from` берёт тот же набор пакетов Nix, что и среда бэкенда; папка `backend/target/dev-shell` появляется после первого запуска `tools/dev-shell.sh`.
 
-Прошивка по USB. Порт показывает `arduino-cli board list`; 2 декабря 2026 это был `/dev/cu.usbmodem2101`.
+Прошивка по USB (`make fw-flash PORT=/dev/cu.usbmodem2101`, порт показывает `make fw-ports`):
 
 ```sh
 mkdir -p /tmp/aqm-fw && chmod 700 /tmp/aqm-fw
 nix shell --inputs-from "path:$PWD/backend/target/dev-shell" nixpkgs#arduino-cli -c env TMPDIR=/tmp/aqm-fw \
-  arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32C6:PartitionScheme=huge_app --build-path /tmp/aqm-fw/build .
+  arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32C6:PartitionScheme=huge_app --build-path /tmp/aqm-fw/build firmware/air_quality_monitor
 nix shell --inputs-from "path:$PWD/backend/target/dev-shell" nixpkgs#arduino-cli -c env TMPDIR=/tmp/aqm-fw \
   arduino-cli upload -p /dev/cu.usbmodem2101 --fqbn esp32:esp32:XIAO_ESP32C6:PartitionScheme=huge_app --input-dir /tmp/aqm-fw/build
 rm -rf /tmp/aqm-fw
 ```
 
-`env TMPDIR=…` обязателен: `nix shell` убирает переменную `TMPDIR`, и без неё сборка падает с ошибкой `ctags: cannot open temporary file`. Параметров стирания нет: настройки на чипе (счётчик чистки вентилятора SPS30) при такой заливке сохраняются. Последняя команда удаляет собранную прошивку, в ней лежат пароли. Тесты без платы (`sh test/run_host_tests.sh`) нужны, если вы меняли код прошивки. Им нужны компилятор C++17 и библиотека ArduinoJson.
+`env TMPDIR=…` обязателен: `nix shell` убирает переменную `TMPDIR`, и без неё сборка падает с ошибкой `ctags: cannot open temporary file`. Параметров стирания нет: настройки на чипе (счётчик чистки вентилятора SPS30) при такой заливке сохраняются. Последняя команда удаляет собранную прошивку, в ней лежат пароли. Тесты без платы (`make fw-test` / `sh firmware/test/run_host_tests.sh`) нужны, если вы меняли код прошивки. Им нужны компилятор C++17 и библиотека ArduinoJson.
 
 **4. Проверьте после прошивки.**
 
@@ -679,12 +679,9 @@ sh tools/dev-shell.sh npx wrangler d1 info aqm
 **Доступ снаружи.** Проверено на живом адресе 3 декабря 2026:
 
 - Без секрета и с неверным секретом все маршруты, кроме `/healthz`, отвечают `401`. `READ_TOKEN` получает `200` на `/v1/latest` и `401` на правилах и на приёме пакетов.
-- Сервис отвечает и по обычному HTTP, без перенаправления на HTTPS: запрос `/healthz` по `http://` дал `200`. Клиент, по ошибке настроенный на `http://`, отправит секрет открытым текстом, и запрос пройдёт. Датчик ходит по HTTPS и проверяет сертификат.
-- У загруженных версий Worker есть свои публичные адреса вида `<начало номера версии>-aqm-worker.<поддомен>.workers.dev` (Version URLs). Они включены, потому что в `wrangler.jsonc` нет `preview_urls`, а без него настройка повторяет `workers_dev`. Версии требуют тех же секретов. По документации Cloudflare версия хранит свои привязки 30 дней, поэтому после смены токена старый адрес, вероятно, продолжит принимать старый токен; это не проверено.
+- **Исправлено 6 декабря 2026:** в `wrangler.jsonc` выставлено `"preview_urls": false` (Version/Preview URLs отключены), а в роутере добавлена проверка `require_https` — любые `http://`-запросы (кроме loopback для локального `wrangler dev`) отклоняются с `400` до проверки авторизации.
 - Ограничения частоты запросов нет. Запросы без секрета тоже считаются в суточные 100 000 (раздел 11).
 - В записях `wrangler tail` (три окна 2 декабря и 25 минут 3 декабря) все запросы пришли из домашней сети. Обработать их при этом мог дата-центр в другой стране: за первый час датчика 60 пакетов из 67 обработал Стокгольм (поле `colo`), остальные Варшава.
-
-Исправление для HTTP и для адресов версий (`"preview_urls": false` и отказ запросам не по HTTPS) предложено и не сделано: оно требует выкладки.
 
 ## 11. Лимиты бесплатного тарифа
 

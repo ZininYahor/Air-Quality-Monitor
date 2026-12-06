@@ -94,8 +94,46 @@ int main(int argc, char** argv) {
   CHECK(!contains(filtered, "\"ninf_metric\""));
   CHECK(!contains(filtered, "null"));
 
+  // 6. Empty or all-invalid input builds valid JSON with an empty metrics array
+  std::string emptyPayload;
+  size_t emptySize = writeOtlpMetricsJson(emptyPayload, GOLDEN_METRICS, 0,
+                                          GOLDEN_LOCATION, GOLDEN_DEVICE_ID, timeUnixNano);
+  CHECK(emptySize > 0 && emptySize == emptyPayload.size());
+  CHECK(contains(emptyPayload, "\"metrics\":[]"));
+
+  // 7. All 17 production metrics serialize cleanly and fit inside GRAFANA_PAYLOAD_RESERVE_BYTES (6000)
+  const MetricEntry all17[] = {
+    {"temperature_celsius", "Current room temperature", "°C", 23.45f, true},
+    {"humidity_percent", "Current room humidity", "%", 41.2f, true},
+    {"pm1_0_mass", "PM1.0 mass concentration", "ug/m3", 1.23f, true},
+    {"pm2_5_mass", "PM2.5 mass concentration", "ug/m3", 2.34f, true},
+    {"pm4_0_mass", "PM4.0 mass concentration", "ug/m3", 3.45f, true},
+    {"pm10_mass", "PM10 mass concentration", "ug/m3", 4.56f, true},
+    {"pm0_5_count", "PM0.5 particle count", "#/cm3", 10.1f, true},
+    {"pm1_0_count", "PM1.0 particle count", "#/cm3", 12.2f, true},
+    {"pm2_5_count", "PM2.5 particle count", "#/cm3", 13.3f, true},
+    {"pm4_0_count", "PM4.0 particle count", "#/cm3", 13.4f, true},
+    {"pm10_count", "PM10 particle count", "#/cm3", 13.5f, true},
+    {"typical_particle_size", "Typical particle size", "um", 0.62f, true},
+    {"sps30_fan_cleaning_age", "Hours since last SPS30 fan cleaning", "h", 12.5f, true},
+    {"sps30_device_status", "SPS30 device status bitmask", "1", 0.0f, true},
+    {"case_fan_speed", "Case fan speed", "rpm", 2897.0f, true},
+    {"wifi_rssi", "WiFi signal strength", "dBm", -61.0f, true},
+    {"heap_free", "Free ESP32 heap memory", "By", 182344.0f, true},
+  };
+  std::string fullPayload;
+  size_t fullSize = writeOtlpMetricsJson(fullPayload, all17, 17,
+                                         GOLDEN_LOCATION, GOLDEN_DEVICE_ID, timeUnixNano);
+  CHECK(fullSize > 0 && fullSize == fullPayload.size());
+  CHECK(fullSize < 6000);
+  CHECK(contains(fullPayload, "\"case_fan_speed\""));
+  CHECK(contains(fullPayload, "\"sps30_fan_cleaning_age\""));
+  CHECK(contains(fullPayload, "\"sps30_device_status\""));
+  CHECK(contains(fullPayload, "\"wifi_rssi\""));
+  CHECK(contains(fullPayload, "\"heap_free\""));
+
   if (failures == 0) {
-    printf("test_otlp_payload: OK (%zu bytes)\n", payload.size());
+    printf("test_otlp_payload: OK (%zu bytes, full17=%zu bytes)\n", payload.size(), fullPayload.size());
   }
   return failures == 0 ? 0 : 1;
 }

@@ -201,16 +201,25 @@ fn missing_full_incident_ignores_silence() {
         ..rule(RuleKind::Missing)
     };
     let mut st: Option<RuleState> = None;
+    let first_seen = T0 - 3600;
     let seen = T0; // last sample with pm2_5_mass
                    // Present recently: nothing.
     assert_eq!(
-        step_missing(&r, None, seen + 500, seen + 500, Some(seen), seen + 510),
+        step_missing(
+            &r,
+            None,
+            first_seen,
+            seen + 500,
+            seen + 500,
+            Some(seen),
+            seen + 510
+        ),
         Step::default()
     );
 
     let now = seen + 12 * 60;
     let fired = run(&mut st, |p| {
-        step_missing(&r, p, now - 10, now - 10, Some(seen), now)
+        step_missing(&r, p, first_seen, now - 10, now - 10, Some(seen), now)
     })
     .unwrap();
     assert_eq!(
@@ -221,18 +230,34 @@ fn missing_full_incident_ignores_silence() {
 
     // Device goes silent while the metric is missing: nothing, in either state.
     assert_eq!(
-        step_missing(&r, st.as_ref(), now, now, Some(seen), now + 1800),
+        step_missing(
+            &r,
+            st.as_ref(),
+            first_seen,
+            now,
+            now,
+            Some(seen),
+            now + 1800
+        ),
         Step::default()
     );
     assert_eq!(
-        step_missing(&r, None, now, now + 5000, None, now + 1800),
+        step_missing(&r, None, first_seen, now, now + 5000, None, now + 1800),
         Step::default()
     );
 
     // Back with the metric, 47 minutes after it was last seen.
     let back = seen + 47 * 60;
     let resolved = run(&mut st, |p| {
-        step_missing(&r, p, back + 30, back + 30, Some(back), back + 40)
+        step_missing(
+            &r,
+            p,
+            first_seen,
+            back + 30,
+            back + 30,
+            Some(back),
+            back + 40,
+        )
     })
     .unwrap();
     assert_eq!(resolved.title, "Сенсор частиц не отвечает: прошло");

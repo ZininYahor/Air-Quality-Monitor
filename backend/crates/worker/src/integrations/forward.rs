@@ -11,13 +11,16 @@
 //! status or the network error, never the body or a credential); there is no
 //! retry.
 
+use std::fmt;
 use std::pin::pin;
 use std::time::Duration;
 
 use base64::Engine as _;
 use futures_util::future::{select, Either};
 use worker::js_sys::Uint8Array;
-use worker::web_sys::{Headers as JsHeaders, Request as JsRequest, RequestInit as JsRequestInit};
+use worker::web_sys::{
+    Headers as JsHeaders, Request as JsRequest, RequestInit as JsRequestInit, RequestRedirect,
+};
 use worker::{console_warn, AbortController, Delay, Env, Fetch, Request};
 
 pub const GRAFANA_ENDPOINT: &str = "GRAFANA_ENDPOINT";
@@ -31,11 +34,20 @@ pub const OTLP_METRICS_PATH: &str = "/otlp/v1/metrics";
 pub const TIMEOUT_MS: u64 = 10_000;
 
 /// Where and how to forward; built from the settings for each packet.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Target {
     pub url: String,
     /// The whole `Authorization` header value.
     pub authorization: String,
+}
+
+impl fmt::Debug for Target {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Target")
+            .field("url", &self.url)
+            .field("authorization", &"[REDACTED]")
+            .finish()
+    }
 }
 
 impl Target {
@@ -78,17 +90,29 @@ impl Target {
 
     /// The HTTP status of Grafana's answer, or why there is none.
     async fn post(&self, body: &[u8]) -> Result<u16, String> {
+        if crate::http::router::require_https(&self.url).is_err() {
+            return Err(format!("not sent: {GRAFANA_ENDPOINT} must use https"));
+        }
         let request = self
             .request(body)
             .map_err(|err| format!("not sent, bad {GRAFANA_ENDPOINT}: {err}"))?;
         let controller = AbortController::default();
         let signal = controller.signal();
         let fetcher = Fetch::Request(request);
-        let fetch = pin!(fetcher.send_with_signal(&signal));
+        let work = pin!(async {
+            let mut response = fetcher
+                .send_with_signal(&signal)
+                .await
+                .map_err(|err| format!("no answer: {err}"))?;
+            let status = response.status_code();
+            // Consume the response body so workerd releases the outbound
+            // connection slot immediately.
+            let _ = response.bytes().await;
+            Ok(status)
+        });
         let timeout = pin!(Delay::from(Duration::from_millis(TIMEOUT_MS)));
-        match select(fetch, timeout).await {
-            Either::Left((Ok(response), _)) => Ok(response.status_code()),
-            Either::Left((Err(err), _)) => Err(format!("no answer: {err}")),
+        match select(work, timeout).await {
+            Either::Left((outcome, _)) => outcome,
             Either::Right(_) => {
                 controller.abort();
                 Err(format!("no answer within {TIMEOUT_MS} ms"))
@@ -102,6 +126,7 @@ impl Target {
         headers.set("Authorization", &self.authorization)?;
         let init = JsRequestInit::new();
         init.set_method("POST");
+        init.set_redirect(RequestRedirect::Manual);
         init.set_headers(headers.as_ref());
         let bytes = Uint8Array::from(body);
         init.set_body(bytes.as_ref());

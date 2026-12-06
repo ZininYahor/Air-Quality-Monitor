@@ -14,12 +14,14 @@ fn rule600() -> Rule {
     }
 }
 
-/// A schedule run at `NOW` for a device that sent its last packet 5 s ago.
+/// A schedule run at `NOW` for a device that was registered long ago (`T0`)
+/// and sent its last packet 5 s ago.
 const NOW: i64 = T0 + 10_000;
+const FIRST_SEEN: i64 = T0;
 
 /// `last_seen` is 5 s old, `last_ts` 60 s old (the sample clock is a little behind).
 fn on_line(r: &Rule, prev: Option<&RuleState>, metric_ts: Option<i64>) -> Step {
-    step_missing(r, prev, NOW - 5, NOW - 60, metric_ts, NOW)
+    step_missing(r, prev, FIRST_SEEN, NOW - 5, NOW - 60, metric_ts, NOW)
 }
 
 /// A `missing` row as a run at `fired_now` leaves it: the metric was last seen
@@ -44,7 +46,15 @@ fn off_line_device_is_default_in_every_state() {
     ];
     for prev in all_states(NOW - 3000, NOW - 3000) {
         for (what, metric_ts) in scenarios {
-            let got = step_missing(&r, prev.as_ref(), last_seen, last_ts, metric_ts, NOW);
+            let got = step_missing(
+                &r,
+                prev.as_ref(),
+                FIRST_SEEN,
+                last_seen,
+                last_ts,
+                metric_ts,
+                NOW,
+            );
             assert_eq!(got, Step::default(), "{what} {prev:?}");
         }
     }
@@ -54,18 +64,34 @@ fn off_line_device_is_default_in_every_state() {
 fn on_line_window_is_150_seconds() {
     let r = rule600();
     // 150 s old: on line, so a missing metric fires and a returned one resolves.
-    let fires = step_missing(&r, None, NOW - 150, NOW - 150, None, NOW);
+    let fires = step_missing(&r, None, FIRST_SEEN, NOW - 150, NOW - 150, None, NOW);
     assert_eq!(event_of(&fires).kind, EventKind::Fired);
     let prev = fired_row(NOW - 3000, 700.0);
-    let resolves = step_missing(&r, Some(&prev), NOW - 150, NOW - 150, Some(NOW - 150), NOW);
+    let resolves = step_missing(
+        &r,
+        Some(&prev),
+        FIRST_SEEN,
+        NOW - 150,
+        NOW - 150,
+        Some(NOW - 150),
+        NOW,
+    );
     assert_eq!(event_of(&resolves).kind, EventKind::Resolved);
     // 151 s old: off line.
     assert_eq!(
-        step_missing(&r, None, NOW - 151, NOW - 151, None, NOW),
+        step_missing(&r, None, FIRST_SEEN, NOW - 151, NOW - 151, None, NOW),
         Step::default()
     );
     assert_eq!(
-        step_missing(&r, Some(&prev), NOW - 151, NOW - 151, Some(NOW - 151), NOW),
+        step_missing(
+            &r,
+            Some(&prev),
+            FIRST_SEEN,
+            NOW - 151,
+            NOW - 151,
+            Some(NOW - 151),
+            NOW
+        ),
         Step::default()
     );
 }
@@ -140,6 +166,21 @@ fn metric_never_seen_fires_with_no_value_and_hold_s_as_the_duration() {
 }
 
 #[test]
+fn brand_new_device_does_not_false_fire_before_hold_s() {
+    // A freshly registered device (e.g. during SPS30's 30 s warmup) has
+    // metric_ts = None, but has only existed for <= hold_s.
+    let r = rule600();
+    for age in [0, 30, 599, 600] {
+        let first_seen = NOW - age;
+        let got = step_missing(&r, None, first_seen, NOW - 5, NOW - 5, None, NOW);
+        assert_eq!(got, Step::default(), "device age {age}s");
+    }
+    // Once the device has been around for hold_s + 1 s without the metric, fire.
+    let got = step_missing(&r, None, NOW - 601, NOW - 5, NOW - 5, None, NOW);
+    assert_eq!(event_of(&got).kind, EventKind::Fired);
+}
+
+#[test]
 fn skewed_device_clock_does_not_fire() {
     // The device clock is 540 s behind the server (within the allowed skew), so
     // the newest sample and the newest sample with the metric are the same moment.
@@ -149,18 +190,26 @@ fn skewed_device_clock_does_not_fire() {
     };
     let behind = NOW - 540;
     for prev in [None, Some(ok_row(NOW - 5000)), Some(pending(NOW - 5000))] {
-        let got = step_missing(&r, prev.as_ref(), NOW - 5, behind, Some(behind), NOW);
+        let got = step_missing(
+            &r,
+            prev.as_ref(),
+            FIRST_SEEN,
+            NOW - 5,
+            behind,
+            Some(behind),
+            NOW,
+        );
         assert_eq!(got, Step::default(), "{prev:?}");
     }
     // And a clock that runs ahead.
     let ahead = NOW + 540;
-    let got = step_missing(&r, None, NOW - 5, ahead, Some(ahead), NOW);
+    let got = step_missing(&r, None, FIRST_SEEN, NOW - 5, ahead, Some(ahead), NOW);
     assert_eq!(got, Step::default());
 
     // When a device with an ahead clock genuinely loses the metric for 301 s,
     // `metric_ts` (NOW + 239) is still ahead of `NOW`, yet the reported age is
     // the 301 s sample-clock gap, never 0 ("меньше минуты").
-    let got = step_missing(&r, None, NOW - 5, ahead, Some(ahead - 301), NOW);
+    let got = step_missing(&r, None, FIRST_SEEN, NOW - 5, ahead, Some(ahead - 301), NOW);
     let ev = event_of(&got);
     assert_eq!(ev.kind, EventKind::Fired);
     assert_eq!(ev.value, Some(301.0));
@@ -183,6 +232,7 @@ fn firing_device_goes_silent_changes_nothing() {
         let got = step_missing(
             &r,
             Some(&prev),
+            FIRST_SEEN,
             fired_now - 10,
             fired_now - 10,
             metric_ts,
@@ -200,7 +250,17 @@ fn back_with_the_metric_resolves_once() {
 
     // Fired 12 minutes after the metric was last seen.
     let fired_now = seen + 12 * 60;
-    sim.apply(|p| step_missing(&r, p, fired_now - 10, fired_now - 10, Some(seen), fired_now));
+    sim.apply(|p| {
+        step_missing(
+            &r,
+            p,
+            FIRST_SEEN,
+            fired_now - 10,
+            fired_now - 10,
+            Some(seen),
+            fired_now,
+        )
+    });
     assert_eq!(sim.current().state, AlertState::Firing);
 
     // The device goes silent: nothing.
@@ -208,6 +268,7 @@ fn back_with_the_metric_resolves_once() {
         step_missing(
             &r,
             p,
+            FIRST_SEEN,
             fired_now - 10,
             fired_now - 10,
             Some(seen),
@@ -219,7 +280,8 @@ fn back_with_the_metric_resolves_once() {
     // It returns with the metric 47 minutes after it was last seen.
     let back = seen + 47 * 60;
     let now = back + 40;
-    let step = sim.apply(|p| step_missing(&r, p, back + 30, back + 30, Some(back), now));
+    let step =
+        sim.apply(|p| step_missing(&r, p, FIRST_SEEN, back + 30, back + 30, Some(back), now));
     let want = Step {
         state: Some(state(AlertState::Ok, now, Some(2820.0), None)),
         event: Some(NewEvent {
@@ -234,7 +296,17 @@ fn back_with_the_metric_resolves_once() {
     assert_eq!(step, want);
 
     // Exactly two events in the whole incident; later runs write nothing.
-    let step = sim.apply(|p| step_missing(&r, p, now + 25, now + 25, Some(now + 20), now + 30));
+    let step = sim.apply(|p| {
+        step_missing(
+            &r,
+            p,
+            FIRST_SEEN,
+            now + 25,
+            now + 25,
+            Some(now + 20),
+            now + 30,
+        )
+    });
     assert_eq!(step, Step::default());
     let kinds: Vec<_> = sim.events.iter().map(|e| e.kind).collect();
     assert_eq!(kinds, [EventKind::Fired, EventKind::Resolved]);
@@ -258,7 +330,15 @@ fn resolved_gap_without_value_starts_hold_s_before_fired_at() {
     let prev = state(AlertState::Firing, fired_at, None, Some(fired_at));
     // The gap began at fired_at - hold_s = T0 + 400; the metric returned at T0 + 2200.
     let back = T0 + 2200;
-    let got = step_missing(&r, Some(&prev), back + 5, back + 5, Some(back), back + 10);
+    let got = step_missing(
+        &r,
+        Some(&prev),
+        FIRST_SEEN,
+        back + 5,
+        back + 5,
+        Some(back),
+        back + 10,
+    );
     let ev = event_of(&got);
     assert_eq!(ev.kind, EventKind::Resolved);
     assert_eq!(

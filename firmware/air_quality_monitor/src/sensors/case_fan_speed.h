@@ -7,7 +7,7 @@
 // Case fan speed and duty arithmetic
 // ============================================
 // The calculations of CaseFan without the hardware, so they can be tested on a
-// computer: see test/. The fan numbers come from the Noctua PWM specifications
+// computer: see firmware/test/. The fan numbers come from the Noctua PWM specifications
 // white paper.
 
 // The tachometer gives two pulses per revolution (white paper p. 3-4)

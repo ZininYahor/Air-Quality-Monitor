@@ -15,8 +15,17 @@
 //   security add-generic-password -U -s aqm-worker -a READ_TOKEN -w "$(openssl rand -hex 32)"
 
 import { execFileSync, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SERVICE = "aqm-worker";
+const backendDir = dirname(dirname(fileURLToPath(import.meta.url)));
+const wranglerBin = join(backendDir, "node_modules", "wrangler", "bin", "wrangler.js");
+if (!existsSync(wranglerBin)) {
+  console.error(`local wrangler not found at ${wranglerBin}; run \`make backend-install\` first`);
+  process.exit(1);
+}
 const names = process.argv.slice(2);
 if (names.length === 0 || names.some((name) => !/^[A-Z][A-Z0-9_]*$/.test(name))) {
   console.error("usage: node tools/secrets-from-keychain.mjs NAME [NAME ...]  (names like PUSHOVER_TOKEN)");
@@ -35,14 +44,17 @@ for (const name of names) {
     console.error(`${name}: no Keychain item with service ${SERVICE} and account ${name}`);
     process.exit(1);
   }
-  if (value === "") {
+  if (value.trim() === "") {
     console.error(`${name}: the Keychain value is empty`);
     process.exit(1);
   }
   secrets[name] = value;
 }
 
-const wrangler = spawn("npx", ["wrangler", "secret", "bulk"], { stdio: ["pipe", "inherit", "inherit"] });
+const wrangler = spawn(process.execPath, [wranglerBin, "secret", "bulk"], {
+  cwd: backendDir,
+  stdio: ["pipe", "inherit", "inherit"],
+});
 wrangler.on("error", (err) => {
   console.error(`could not start wrangler: ${err.message}`);
   process.exit(1);

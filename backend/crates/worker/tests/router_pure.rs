@@ -276,7 +276,9 @@ fn require_https_allows_https_and_local_loopback_only() {
         "HTTPS://aqm-worker.example.workers.dev/v1/latest?device=s1",
         "http://localhost:8787/v1/latest",
         "http://LOCALHOST/healthz",
+        "http://127.0.0.1/healthz",
         "http://127.0.0.1:8850/otlp/v1/metrics",
+        "http://[::1]/healthz",
         "http://[::1]:8787/healthz",
     ] {
         assert_eq!(require_https(ok_url), Ok(()), "{ok_url}");
@@ -287,6 +289,16 @@ fn require_https_allows_https_and_local_loopback_only() {
         "http://aqm-worker.example.workers.dev:8080/v1/latest",
         "http://192.168.1.10:8787/healthz",
         "http://localhost.evil.example/healthz",
+        "http://localhost./healthz",
+        "http://evil.com@localhost/healthz",
+        "http://localhost@evil.com/healthz",
+        "https://user:pass@example.com/healthz",
+        "http://[::1]evil.com/healthz",
+        "http://[::1/healthz",
+        "http://[::1]:abc/healthz",
+        "http://localhost:abc/healthz",
+        "http:///healthz",
+        "https:///healthz",
         "ws://localhost:8787/healthz",
         "/healthz",
     ] {

@@ -34,17 +34,24 @@ use crate::pushover;
 /// column's default).
 pub const NEW_EVENT_ATTEMPTS: i64 = 0;
 
-/// `?1` id, `?2` the `attempts` the caller expects. Counts the attempt and
-/// takes the row, unless another sender has claimed it since the caller read
-/// it or it is settled. Returns the id only when it took the row.
-pub const CLAIM_SQL: &str = "UPDATE alert_events SET attempts = attempts + 1 \
+/// Seconds a delivery claim lease lasts before another sender may take over
+/// an abandoned in-flight send (6× `pushover::TIMEOUT_MS`).
+pub const CLAIM_LEASE_S: i64 = 60;
+
+/// `?1` id, `?2` the `attempts` the caller expects, `?3` server `now`,
+/// `?4` lease cutoff (`now - CLAIM_LEASE_S`). Counts the attempt, stamps
+/// `claimed_at`, and takes the row unless another sender holds a fresh lease,
+/// changed `attempts`, or settled the row.
+pub const CLAIM_SQL: &str = "UPDATE alert_events SET attempts = attempts + 1, claimed_at = ?3 \
      WHERE id = ?1 AND attempts = ?2 AND sent_at IS NULL AND send_error IS NULL \
+       AND (claimed_at IS NULL OR claimed_at <= ?4) \
      RETURNING id";
 
-/// `?1` id, `?2` `sent_at`, `?3` `send_error` (NULL = leave as is). Does not
-/// count the attempt again: the claim did.
+/// `?1` id, `?2` `sent_at`, `?3` `send_error` (NULL = leave as is). Always
+/// clears `claimed_at` so a failed send releases the in-flight lease cleanly.
 pub const RECORD_SQL: &str = "UPDATE alert_events \
-     SET sent_at = COALESCE(?2, sent_at), send_error = COALESCE(?3, send_error) \
+     SET sent_at = COALESCE(?2, sent_at), send_error = COALESCE(?3, send_error), \
+         claimed_at = NULL \
      WHERE id = ?1";
 
 /// What one [`deliver`] call did.
@@ -71,9 +78,13 @@ pub async fn deliver(
     event: &NewEvent,
     tally: &mut Tally,
 ) -> worker::Result<Delivery> {
-    let claim = db
-        .prepare(CLAIM_SQL)
-        .bind(&[db::int(id), db::int(attempts)])?;
+    let claim_now = db::now_s();
+    let claim = db.prepare(CLAIM_SQL).bind(&[
+        db::int(id),
+        db::int(attempts),
+        db::int(claim_now),
+        db::int(claim_now.saturating_sub(CLAIM_LEASE_S)),
+    ])?;
     tally.query();
     let claimed = match claim.all().await {
         Ok(result) => result,
@@ -103,20 +114,19 @@ pub async fn deliver(
         }
     }
 
-    // `Failed` changes nothing more: the claim has counted the attempt.
-    if sent_at.is_some() || send_error.is_some() {
-        let record = db.prepare(RECORD_SQL).bind(&[
-            db::int(id),
-            db::opt_int(sent_at),
-            db::opt_text(send_error.as_deref()),
-        ])?;
-        tally.query();
-        match record.run().await {
-            Ok(result) => tally.add(&result),
-            Err(err) => {
-                console_error!("alert event {id}: outcome not recorded: {err}");
-                return Err(err);
-            }
+    // Always clear the in-flight claim lease once Pushover has answered (or
+    // timed out), and store `sent_at` / `send_error` when settled.
+    let record = db.prepare(RECORD_SQL).bind(&[
+        db::int(id),
+        db::opt_int(sent_at),
+        db::opt_text(send_error.as_deref()),
+    ])?;
+    tally.query();
+    match record.run().await {
+        Ok(result) => tally.add(&result),
+        Err(err) => {
+            console_error!("alert event {id}: outcome not recorded: {err}");
+            return Err(err);
         }
     }
     Ok(Delivery::Sent(outcome))

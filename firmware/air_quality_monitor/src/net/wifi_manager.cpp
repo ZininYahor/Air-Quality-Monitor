@@ -22,10 +22,11 @@ static bool waitForWiFiConnection() {
 // ============================================
 bool connectToWiFi(const char* ssid, const char* password) {
   Serial.print("Connecting to WiFi");
-  // Keep credentials out of NVS flash writes and disable any leftover AP mode
+  // Keep credentials out of NVS flash writes, disable leftover AP mode, and let
+  // reconnectWiFi() own retries instead of racing with background auto-reconnect
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
+  WiFi.setAutoReconnect(false);
   WiFi.begin(ssid, password);
   return waitForWiFiConnection();
 }

@@ -46,7 +46,6 @@ public:
 
   // Metrics filled by the last collectAllMetrics() call
   const MetricEntry* getMetrics() const;
-  uint8_t getMetricCount() const;
 
   // Housekeeping, call once per loop() pass (also while WiFi is down):
   // runs every sensor's tick(), and re-initializes sensors that are not ready

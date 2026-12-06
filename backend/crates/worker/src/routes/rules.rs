@@ -37,6 +37,15 @@ pub const MAX_RULE_BODY_BYTES: usize = 4 * 1024;
 /// Largest rule id: ids are bound as JS numbers ([`db::int`]), exact up to 2^53 - 1.
 pub const MAX_RULE_ID: i64 = (1 << 53) - 1;
 
+/// Maximum number of alert rules allowed in `alert_rules` (bounds D1 reads on
+/// ingest and every 5-minute cron run).
+pub const MAX_RULES: i64 = 50;
+
+#[derive(Deserialize)]
+struct CountRow {
+    count: i64,
+}
+
 /// Fields of a rule body: the [`RuleInput`] fields, plus `id` and `updated_at`
 /// so that a rule from `GET` can be sent back as it is (`id` must match the
 /// path, `updated_at` is ignored). Any other field is refused, so a misspelt
@@ -88,13 +97,15 @@ pub async fn put(mut req: Request, env: Env, _ctx: &Context, id: i64) -> ApiResu
     let input = parse_rule(&body, id)?;
     let db = db::database(&env)?;
 
-    // The current rule and the device id, in one round trip.
-    let mut lookups = vec![db
-        .prepare(format!(
+    // The current rule, total rule count, and optional device id, in one round trip.
+    let mut lookups = vec![
+        db.prepare(format!(
             "SELECT {RULE_COLUMNS} FROM alert_rules WHERE id = ?1"
         ))
         .bind(&[db::int(id)])
-        .map_err(ApiError::internal)?];
+        .map_err(ApiError::internal)?,
+        db.prepare("SELECT COUNT(*) AS count FROM alert_rules"),
+    ];
     if let Some(key) = input.device.as_deref() {
         lookups.push(
             db.prepare("SELECT id FROM devices WHERE device_key = ?1")
@@ -113,10 +124,19 @@ pub async fn put(mut req: Request, env: Env, _ctx: &Context, id: i64) -> ApiResu
             .next(),
         None => return Err(ApiError::internal("batch returned no results")),
     };
+    let rule_count = match found.get(1) {
+        Some(result) => first::<CountRow>(result)?.map(|row| row.count).unwrap_or(0),
+        None => return Err(ApiError::internal("batch returned no count result")),
+    };
+    if old.is_none() && rule_count >= MAX_RULES {
+        return Err(ApiError::bad_request(format!(
+            "rule limit reached (max {MAX_RULES})"
+        )));
+    }
     let device_id = match input.device.as_deref() {
         None => None,
         Some(key) => {
-            let row = match found.get(1) {
+            let row = match found.get(2) {
                 Some(result) => first::<IdRow>(result)?,
                 None => return Err(ApiError::internal("batch returned no device result")),
             };
@@ -364,12 +384,13 @@ pub fn parse_rule(body: &[u8], path_id: i64) -> Result<RuleInput, ApiError> {
 
 /// Whether a `PUT` that turns `old` into `new` (with `new.device` resolved to
 /// `new_device_id`) must delete the rule's `alert_state` rows: the rule is
-/// disabled, or it watches something else now (kind, metric, device).
-/// Thresholds, `op`, `hold_s`, title and priority keep the state.
+/// disabled, or it watches something else now (kind, metric, op, device).
+/// Thresholds, `hold_s`, title and priority keep the state.
 pub fn needs_state_reset(old: &Rule, new: &RuleInput, new_device_id: Option<i64>) -> bool {
     !new.enabled
         || old.kind != new.kind
         || old.metric != new.metric
+        || old.op != new.op
         || old.device_id != new_device_id
 }
 

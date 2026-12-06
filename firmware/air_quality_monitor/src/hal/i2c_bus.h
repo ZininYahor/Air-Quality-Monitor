@@ -22,6 +22,10 @@ public:
   // Call before every use. Returns false if the controller could not be started on these pins.
   bool select();
 
+  // Force-reset the controller on this bus and clock out any stuck-SDA slave
+  // before restarting. Call during sensor initialization / fault recovery.
+  bool recover();
+
   TwoWire& wire() { return controller; }
   int sdaPin() const { return sda; }
   int sclPin() const { return scl; }

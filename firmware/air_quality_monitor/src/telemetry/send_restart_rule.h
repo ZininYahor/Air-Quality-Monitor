@@ -8,7 +8,7 @@
 // ============================================
 // Decides when the lack of contact with the server is a reason to restart the board.
 // It has no Arduino dependencies (the caller passes millis() and the HTTP result), so
-// it can be tested on a computer: see test/.
+// it can be tested on a computer: see firmware/test/.
 //
 // A restart is a last resort for the device's own network stack. Only the lack of any
 // HTTP answer points there: no connection, a failed TLS handshake, a timeout, or no

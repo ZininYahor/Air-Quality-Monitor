@@ -1224,6 +1224,9 @@ async function mainPhase({ section }) {
     eq("a young event is not retried by the schedule", [await pushedCount(), (await alertsView()).events[0]?.attempts], [1, 1]);
 
     await sql("UPDATE alert_events SET ts = ts - 300 WHERE sent_at IS NULL");
+    // Wait for ingest's 3000 ms slow Pushover attempt to finish and release its
+    // in-flight `claimed_at` lease before triggering the scheduled retry.
+    await waitFor(async () => (await count("alert_events", "claimed_at IS NOT NULL")) === 0, { timeout: 8000 });
     eq("scheduled run, aged event, Pushover still failing: 200", (await cron(12)).status, 200);
     const second = (await alertsView()).events[0];
     eq("retry counted: two requests, attempts 2, still unsent", [await pushedCount(), second?.attempts, second?.sent_at, second?.send_error], [2, 2, null, null]);
@@ -1255,6 +1258,7 @@ async function mainPhase({ section }) {
 
     await pushoverStub.mode({});
     await sql("UPDATE alert_events SET ts = ts - 300 WHERE sent_at IS NULL");
+    await waitFor(async () => (await count("alert_events", "claimed_at IS NOT NULL")) === 0, { timeout: 8000 });
     eq("scheduled run, Pushover works: 200", (await cron()).status, 200);
     const retried = (await alertsView()).events[0];
     eq("delivered by the schedule: attempts 2, sent", [retried?.attempts, retried?.sent_at !== null, retried?.send_error], [2, true, null]);

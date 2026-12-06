@@ -40,6 +40,14 @@ GrafanaMetricsClient grafana;
 static SendRestartRule sendRestartRule(
     SendRestartConfig{NO_SEND_RESTART_TIMEOUT, NO_ACCEPTED_SEND_RESTART_TIMEOUT});
 static uint32_t lastSensorOkMs = 0;  // millis() when a hardware sensor was last ready
+static uint32_t lastNtpNudgeMs = 0;  // millis() when SNTP was last started/nudged
+static const time_t MIN_VALID_UNIX_TIME = 1577836800;  // 2020-01-01 00:00 UTC
+static const uint32_t NTP_RESYNC_INTERVAL_MS = 60000;
+
+static void startNtpSync() {
+  configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+  lastNtpNudgeMs = millis();
+}
 
 // Reset the board if one pass of loop() ever takes longer than WATCHDOG_TIMEOUT
 static void startWatchdog() {
@@ -135,18 +143,18 @@ void setup() {
 
   // Step 2: Sync NTP time
   Serial.println("Step 2: Syncing NTP time...");
-  configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+  startNtpSync();
 
   // Wait for time to sync
   time_t now = 0;
   int ntpRetries = 0;
-  while (now < 1577836800 && ntpRetries < 50) {  // Wait until time is after year 2020
+  while (now < MIN_VALID_UNIX_TIME && ntpRetries < 50) {  // Wait until time is after year 2020
     delay(100);
     time(&now);
     ntpRetries++;
   }
 
-  if (now >= 1577836800) {
+  if (now >= MIN_VALID_UNIX_TIME) {
     Serial.println("✓ NTP time synced");
     struct tm timeinfo;
     localtime_r(&now, &timeinfo);
@@ -222,11 +230,21 @@ void loop() {
   // Check WiFi connection
   if (!isWiFiConnected()) {
     Serial.println("✗ WiFi disconnected. Reconnecting...");
-    reconnectWiFi(WIFI_SSID, WIFI_PASSWORD);
+    if (reconnectWiFi(WIFI_SSID, WIFI_PASSWORD) && time(nullptr) < MIN_VALID_UNIX_TIME) {
+      Serial.println("↻ WiFi restored without NTP clock, triggering NTP sync...");
+      startNtpSync();
+    }
     sensorRegistry.tick(millis());
     restartIfStuck();
     delay(1000);
     return;
+  }
+
+  // If boot happened before the router came up, nudge SNTP periodically once WiFi is online.
+  if (time(nullptr) < MIN_VALID_UNIX_TIME &&
+      (uint32_t)(millis() - lastNtpNudgeMs) >= NTP_RESYNC_INTERVAL_MS) {
+    Serial.println("↻ Clock still unsynced, retrying NTP sync...");
+    startNtpSync();
   }
 
   const uint32_t loopStartMs = millis();

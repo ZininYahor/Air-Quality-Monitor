@@ -11,8 +11,9 @@ use aqm_model::{
 };
 use aqm_worker::db::{KeyedState, RULE_COLUMNS, STATE_COLUMNS};
 use aqm_worker::ingest::{
-    evaluate, redact, DEVICE_SQL, DEVICE_UPDATE_SQL, EVENT_SQL, NEW_DEVICE_SQL, RULES_SQL,
-    SAMPLE_SQL, STATES_SQL, STATE_SQL,
+    evaluate, redact, validate_batch, DEVICE_SQL, DEVICE_UPDATE_SQL, EVENT_SQL, EVENT_UPDATE_SQL,
+    MAX_EXTRA_JSON_BYTES, MAX_EXTRA_METRICS, MAX_LABEL_BYTES, NEW_DEVICE_SQL, RULES_SQL,
+    SAMPLE_SQL, STATES_SQL, STATE_SQL, STATE_UPDATE_SQL,
 };
 
 // ---------------------------------------------------------------------------
@@ -582,30 +583,89 @@ fn redact_keeps_the_body_out_of_a_real_parser_error() {
 }
 
 // ---------------------------------------------------------------------------
+// validate_batch
+// ---------------------------------------------------------------------------
+
+#[test]
+fn validate_batch_accepts_normal_and_boundary_batches() {
+    let mut b = batch(TS, &[("pm2_5_mass", 10.0)]);
+    b.device_key = "a".repeat(MAX_LABEL_BYTES);
+    b.location = Some("b".repeat(MAX_LABEL_BYTES));
+    b.firmware = Some("c".repeat(MAX_LABEL_BYTES));
+    b.extra = (0..MAX_EXTRA_METRICS)
+        .map(|i| (format!("m{i}"), i as f64))
+        .collect();
+    assert_eq!(validate_batch(&b), Ok(()));
+}
+
+#[test]
+fn validate_batch_rejects_oversized_labels_and_extra() {
+    let mut b = batch(TS, &[("pm2_5_mass", 10.0)]);
+    b.device_key = "a".repeat(MAX_LABEL_BYTES + 1);
+    assert_eq!(validate_batch(&b).unwrap_err().status, 400);
+
+    let mut b = batch(TS, &[("pm2_5_mass", 10.0)]);
+    b.device_key = "bad\nid".to_owned();
+    assert_eq!(validate_batch(&b).unwrap_err().status, 400);
+
+    let mut b = batch(TS, &[("pm2_5_mass", 10.0)]);
+    b.location = Some("x".repeat(MAX_LABEL_BYTES + 1));
+    assert_eq!(validate_batch(&b).unwrap_err().status, 400);
+
+    let mut b = batch(TS, &[("pm2_5_mass", 10.0)]);
+    b.extra = (0..=MAX_EXTRA_METRICS)
+        .map(|i| (format!("m{i}"), 1.0))
+        .collect();
+    assert_eq!(validate_batch(&b).unwrap_err().status, 400);
+
+    let mut b = batch(TS, &[("pm2_5_mass", 10.0)]);
+    b.extra = vec![("k".repeat(MAX_EXTRA_JSON_BYTES), 1.0)];
+    assert_eq!(validate_batch(&b).unwrap_err().status, 400);
+}
+
+// ---------------------------------------------------------------------------
 // SQL constants
 // ---------------------------------------------------------------------------
 
-/// The eight statements: name, text, the tables it names, and how many
+/// The ten statements: name, text, the tables it names, and how many
 /// values the handler binds to it (read from `read_statements`,
 /// `insert_device` and `write_statements`).
-const STATEMENTS: [(&str, &str, &[&str], usize); 8] = [
+const STATEMENTS: [(&str, &str, &[&str], usize); 10] = [
     ("DEVICE_SQL", DEVICE_SQL, &["devices"], 1),
     ("RULES_SQL", RULES_SQL, &["alert_rules", "devices"], 1),
     ("STATES_SQL", STATES_SQL, &["alert_state", "devices"], 1),
     ("NEW_DEVICE_SQL", NEW_DEVICE_SQL, &["devices"], 5),
     ("SAMPLE_SQL", SAMPLE_SQL, &["samples"], 20),
     ("DEVICE_UPDATE_SQL", DEVICE_UPDATE_SQL, &["devices"], 5),
-    ("STATE_SQL", STATE_SQL, &["alert_state", "alert_rules"], 6),
-    ("EVENT_SQL", EVENT_SQL, &["alert_events", "alert_rules"], 8),
+    ("STATE_SQL", STATE_SQL, &["alert_state", "alert_rules"], 7),
+    (
+        "STATE_UPDATE_SQL",
+        STATE_UPDATE_SQL,
+        &["alert_state", "alert_rules"],
+        9,
+    ),
+    (
+        "EVENT_SQL",
+        EVENT_SQL,
+        &["alert_events", "alert_state", "alert_rules"],
+        9,
+    ),
+    (
+        "EVENT_UPDATE_SQL",
+        EVENT_UPDATE_SQL,
+        &["alert_events", "alert_state", "alert_rules"],
+        11,
+    ),
 ];
 
 /// Words the statements use besides table and column names.
-const KEYWORDS: [&str; 22] = [
+const KEYWORDS: [&str; 23] = [
     "SELECT",
     "FROM",
     "WHERE",
     "AND",
     "OR",
+    "NOT",
     "IN",
     "IS",
     "NULL",
@@ -919,7 +979,13 @@ fn statement_placeholders_are_1_to_n_for_the_values_bound() {
 #[test]
 fn inserts_give_as_many_values_as_columns_and_every_required_column() {
     let schema = schema();
-    for name in ["NEW_DEVICE_SQL", "SAMPLE_SQL", "STATE_SQL", "EVENT_SQL"] {
+    for name in [
+        "NEW_DEVICE_SQL",
+        "SAMPLE_SQL",
+        "STATE_SQL",
+        "EVENT_SQL",
+        "EVENT_UPDATE_SQL",
+    ] {
         let (table, columns, values) = insert_parts(find(name));
         assert_eq!(
             columns.len(),

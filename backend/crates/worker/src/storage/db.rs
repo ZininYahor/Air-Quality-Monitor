@@ -158,11 +158,6 @@ pub fn states(result: &D1Result) -> worker::Result<Vec<KeyedState>> {
     convert(result.results::<StateRow>()?, StateRow::into_state)
 }
 
-/// Rows of a query that selected [`EVENT_COLUMNS`].
-pub fn events(result: &D1Result) -> worker::Result<Vec<StoredEvent>> {
-    convert(result.results::<EventRow>()?, EventRow::into_event)
-}
-
 fn convert<R, T>(rows: Vec<R>, f: fn(R) -> Result<T, String>) -> worker::Result<Vec<T>> {
     rows.into_iter()
         .map(|row| f(row).map_err(worker::Error::RustError))

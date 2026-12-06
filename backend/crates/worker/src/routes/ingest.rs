@@ -43,7 +43,7 @@ use std::pin::pin;
 use std::time::Duration;
 
 use aqm_model::{
-    metric_index, Batch, NewEvent, Rule, RuleKind, Step, MAX_BODY_BYTES, METRIC_COUNT,
+    metric_index, Batch, NewEvent, Rule, RuleKind, SendOutcome, Step, MAX_BODY_BYTES, METRIC_COUNT,
 };
 use futures_util::future::{select, Either};
 use futures_util::StreamExt;
@@ -59,6 +59,17 @@ use crate::{forward, notify, Boxed};
 
 /// All database work of one packet must finish within this many milliseconds.
 pub const DB_BUDGET_MS: u64 = 3_000;
+
+/// Most Pushover sends attempted inline in `ctx.wait_until` for a single packet.
+/// Any excess stays in `alert_events` for the 5-minute schedule to deliver.
+pub const MAX_SENDS_PER_INGEST: usize = 5;
+
+/// Bounds on stored metadata and unknown metrics to prevent a compromised
+/// device credential from bloating D1 or starving cron / `/v1/latest`.
+pub const MAX_DEVICES: i64 = 16;
+pub const MAX_LABEL_BYTES: usize = 128;
+pub const MAX_EXTRA_METRICS: usize = 32;
+pub const MAX_EXTRA_JSON_BYTES: usize = 4 * 1024;
 
 // ---------------------------------------------------------------------------
 // SQL
@@ -106,20 +117,42 @@ pub const DEVICE_UPDATE_SQL: &str = "UPDATE devices SET \
      location = COALESCE(?4, location), firmware = COALESCE(?5, firmware) \
      WHERE id = ?1";
 
-/// Write batch: one changed `alert_state` row. Skipped if the rule was deleted
-/// since the read, so a deletion never fails the batch.
+/// Write batch: insert a new `alert_state` row when no row existed on read
+/// (CAS via `ON CONFLICT DO NOTHING`, and only if the rule is still enabled
+/// with the same `updated_at`).
 pub const STATE_SQL: &str = "INSERT INTO alert_state \
      (rule_id, device_id, state, since, value, fired_at) \
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1) \
-     ON CONFLICT (rule_id, device_id) DO UPDATE SET \
-       state = excluded.state, since = excluded.since, \
-       value = excluded.value, fired_at = excluded.fired_at";
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6 \
+     WHERE EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?7) \
+     ON CONFLICT (rule_id, device_id) DO NOTHING";
 
-/// Write batch: one new `alert_events` row, returning its id (no row if the
-/// rule was deleted since the read).
+/// Write batch: update an existing `alert_state` row only if it still holds
+/// the `(state, since)` read earlier and the rule is still enabled with the
+/// same `updated_at`.
+pub const STATE_UPDATE_SQL: &str = "UPDATE alert_state \
+     SET state = ?3, since = ?4, value = ?5, fired_at = ?6 \
+     WHERE rule_id = ?1 AND device_id = ?2 AND state = ?7 AND since = ?8 \
+       AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?9)";
+
+/// Write batch: one new `alert_events` row when no `alert_state` row existed
+/// on read, guarded by `NOT EXISTS` on `alert_state` and the rule's
+/// `enabled = 1 AND updated_at = ?9`.
 pub const EVENT_SQL: &str = "INSERT INTO alert_events \
      (rule_id, device_id, ts, kind, value, title, message, priority) \
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1) \
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 \
+     WHERE NOT EXISTS (SELECT 1 FROM alert_state WHERE rule_id = ?1 AND device_id = ?2) \
+       AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?9) \
+     RETURNING id";
+
+/// Write batch: one new `alert_events` row when an `alert_state` row existed
+/// on read, guarded by CAS on `(state, since)` and the rule's
+/// `enabled = 1 AND updated_at = ?11`.
+pub const EVENT_UPDATE_SQL: &str = "INSERT INTO alert_events \
+     (rule_id, device_id, ts, kind, value, title, message, priority) \
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 \
+     WHERE EXISTS (SELECT 1 FROM alert_state \
+       WHERE rule_id = ?1 AND device_id = ?2 AND state = ?9 AND since = ?10) \
+       AND EXISTS (SELECT 1 FROM alert_rules WHERE id = ?1 AND enabled = 1 AND updated_at = ?11) \
      RETURNING id";
 
 // ---------------------------------------------------------------------------
@@ -134,6 +167,7 @@ pub async fn handle(mut req: Request, env: Env, ctx: &Context) -> ApiResult {
         console_warn!("ingest: 400: {reason}");
         ApiError::bad_request(reason)
     })?;
+    validate_batch(&batch)?;
 
     let stored = store(&env, &batch, now).await?;
 
@@ -142,8 +176,8 @@ pub async fn handle(mut req: Request, env: Env, ctx: &Context) -> ApiResult {
             ctx.wait_until(target.send(body));
         }
     }
-    for (id, event) in stored.events {
-        ctx.wait_until(send_event(env.clone(), id, event));
+    if !stored.events.is_empty() {
+        ctx.wait_until(send_events(env.clone(), stored.events));
     }
     error::static_json(200, "{}")
 }
@@ -152,12 +186,21 @@ pub async fn handle(mut req: Request, env: Env, ctx: &Context) -> ApiResult {
 /// exceed `MAX_BODY_BYTES` (reading stops there). A request without a body
 /// gives an empty one, which the parser refuses.
 async fn read_body(req: &mut Request) -> Result<Vec<u8>, ApiError> {
-    let declared = req
+    let has_content_encoding = req
         .headers()
-        .get("Content-Length")
+        .get("Content-Encoding")
         .ok()
         .flatten()
-        .and_then(|value| value.trim().parse::<u64>().ok());
+        .is_some_and(|v| !v.trim().is_empty());
+    let declared = (!has_content_encoding)
+        .then(|| {
+            req.headers()
+                .get("Content-Length")
+                .ok()
+                .flatten()
+                .and_then(|value| value.trim().parse::<u64>().ok())
+        })
+        .flatten();
     if let Some(len) = declared {
         if len > MAX_BODY_BYTES as u64 {
             return Err(too_large());
@@ -203,27 +246,45 @@ fn too_large() -> ApiError {
     ApiError::payload_too_large()
 }
 
-/// Sends one stored event after the answer, unless the schedule has claimed
-/// it first; `notify::deliver` logs what happened. The D1 usage is not logged.
-async fn send_event(env: Env, id: i64, event: NewEvent) {
-    match db::database(&env) {
-        Ok(db) => {
-            let mut tally = db::Tally::default();
-            let delivery = notify::deliver(
-                &env,
-                &db,
-                id,
-                notify::NEW_EVENT_ATTEMPTS,
-                &event,
-                &mut tally,
-            )
-            .await;
-            // The schedule retries an event that is neither accepted nor refused.
-            if let Err(err) = delivery {
+/// Sends stored events sequentially after the answer, stopping on the first
+/// Pushover failure or refusal (so invalid keys or rate limits do not hammer
+/// Pushover) and capping at [`MAX_SENDS_PER_INGEST`] to stay well inside
+/// Cloudflare's subrequest budget. Any remaining events are picked up by the
+/// 5-minute schedule.
+async fn send_events(env: Env, events: Vec<(i64, NewEvent)>) {
+    let db = match db::database(&env) {
+        Ok(db) => db,
+        Err(err) => {
+            console_error!("alert events: not sent: {err}");
+            return;
+        }
+    };
+    let mut tally = db::Tally::default();
+    let mut sent = 0usize;
+    for (id, event) in events {
+        if sent >= MAX_SENDS_PER_INGEST {
+            break;
+        }
+        match notify::deliver(
+            &env,
+            &db,
+            id,
+            notify::NEW_EVENT_ATTEMPTS,
+            &event,
+            &mut tally,
+        )
+        .await
+        {
+            Ok(notify::Delivery::Skipped) => {}
+            Ok(notify::Delivery::Sent(SendOutcome::Accepted)) => sent += 1,
+            Ok(notify::Delivery::Sent(
+                SendOutcome::Refused { .. } | SendOutcome::Failed { .. },
+            )) => break,
+            Err(err) => {
                 console_error!("alert event {id}: delivery stopped: {err}");
+                break;
             }
         }
-        Err(err) => console_error!("alert event {id}: not sent: {err}"),
     }
 }
 
@@ -241,6 +302,11 @@ struct Stored {
 struct DeviceRow {
     id: i64,
     last_ts: i64,
+}
+
+#[derive(Deserialize)]
+struct CountRow {
+    count: i64,
 }
 
 async fn store(env: &Env, batch: &Batch, now: i64) -> Result<Stored, ApiError> {
@@ -265,14 +331,11 @@ async fn store(env: &Env, batch: &Batch, now: i64) -> Result<Stored, ApiError> {
 
     let (device_id, last_ts) = match device {
         Some(device) => (device.id, Some(device.last_ts)),
-        None => (
-            within(deadline, insert_device(&db, batch, now)).await?,
-            None,
-        ),
+        None => (insert_device(&db, batch, now, deadline).await?, None),
     };
 
-    let steps = evaluate(&rules, &states, device_id, batch, last_ts, now);
-    let write = write_statements(&db, device_id, batch, now, steps)?;
+    let transitions = evaluate_transitions(&rules, &states, device_id, batch, last_ts, now);
+    let write = write_statements(&db, device_id, batch, now, transitions)?;
     let results = within(deadline, db.batch(write.statements)).await?;
 
     // `changes` of the sample insert: 0 = the sample was already stored.
@@ -307,25 +370,53 @@ fn read_statements(
         .collect()
 }
 
-/// Inserts the device of a first packet; its id.
-async fn insert_device(db: &D1Database, batch: &Batch, now: i64) -> worker::Result<i64> {
-    let result = db
-        .prepare(NEW_DEVICE_SQL)
-        .bind(&[
-            db::text(&batch.device_key),
-            db::opt_text(batch.location.as_deref()),
-            db::opt_text(batch.firmware.as_deref()),
-            db::int(now),
-            db::int(batch.ts),
-        ])?
-        .all()
-        .await?;
+/// Inserts the device of a first packet; its id. Refuses with 400 once
+/// [`MAX_DEVICES`] devices are already registered.
+async fn insert_device(
+    db: &D1Database,
+    batch: &Batch,
+    now: i64,
+    deadline_ms: u64,
+) -> Result<i64, ApiError> {
+    let count_res = within(
+        deadline_ms,
+        db.prepare("SELECT COUNT(*) AS count FROM devices").all(),
+    )
+    .await?;
+    let existing = count_res
+        .results::<CountRow>()
+        .map_err(unavailable)?
+        .into_iter()
+        .next()
+        .map(|row| row.count)
+        .unwrap_or(0);
+    if existing >= MAX_DEVICES {
+        console_warn!("ingest: 400: device limit ({MAX_DEVICES}) reached");
+        return Err(ApiError::bad_request(format!(
+            "device limit reached (max {MAX_DEVICES})"
+        )));
+    }
+    let result = within(
+        deadline_ms,
+        db.prepare(NEW_DEVICE_SQL)
+            .bind(&[
+                db::text(&batch.device_key),
+                db::opt_text(batch.location.as_deref()),
+                db::opt_text(batch.firmware.as_deref()),
+                db::int(now),
+                db::int(batch.ts),
+            ])
+            .map_err(unavailable)?
+            .all(),
+    )
+    .await?;
     result
-        .results::<IdRow>()?
+        .results::<IdRow>()
+        .map_err(unavailable)?
         .into_iter()
         .next()
         .map(|row| row.id)
-        .ok_or_else(|| worker::Error::RustError("new device: no id returned".into()))
+        .ok_or_else(|| unavailable("new device: no id returned"))
 }
 
 /// The write batch, and for each new event the index of its statement.
@@ -334,14 +425,23 @@ struct WriteBatch {
     events: Vec<(usize, NewEvent)>,
 }
 
+/// A transition produced by `evaluate_transitions`, carrying the previous state
+/// and rule version needed for compare-and-swap writes.
+struct Transition {
+    rule_id: i64,
+    rule_updated_at: i64,
+    prev: Option<aqm_model::RuleState>,
+    step: Step,
+}
+
 fn write_statements(
     db: &D1Database,
     device_id: i64,
     batch: &Batch,
     now: i64,
-    steps: Vec<(i64, Step)>,
+    transitions: Vec<Transition>,
 ) -> Result<WriteBatch, ApiError> {
-    let mut statements = Vec::with_capacity(2 + 2 * steps.len());
+    let mut statements = Vec::with_capacity(2 + 2 * transitions.len());
     let mut events = Vec::new();
 
     let mut sample = Vec::with_capacity(METRIC_COUNT + 3);
@@ -363,37 +463,57 @@ fn write_statements(
             .map_err(unavailable)?,
     );
 
-    for (rule_id, step) in steps {
-        if let Some(state) = step.state {
-            statements.push(
-                db.prepare(STATE_SQL)
-                    .bind(&[
-                        db::int(rule_id),
-                        db::int(device_id),
-                        db::text(state.state.as_str()),
-                        db::int(state.since),
-                        db::opt_real(state.value),
-                        db::opt_int(state.fired_at),
-                    ])
-                    .map_err(unavailable)?,
-            );
-        }
-        if let Some(event) = step.event {
-            statements.push(
-                db.prepare(EVENT_SQL)
-                    .bind(&[
-                        db::int(rule_id),
-                        db::int(device_id),
-                        db::int(event.ts),
-                        db::text(event.kind.as_str()),
-                        db::opt_real(event.value),
-                        db::text(&event.title),
-                        db::text(&event.message),
-                        db::text(event.priority.as_str()),
-                    ])
-                    .map_err(unavailable)?,
-            );
+    for transition in transitions {
+        // Insert the event BEFORE mutating `alert_state`, so its CAS guard
+        // sees the state row from the read batch.
+        if let Some(event) = transition.step.event {
+            let mut values = vec![
+                db::int(transition.rule_id),
+                db::int(device_id),
+                db::int(event.ts),
+                db::text(event.kind.as_str()),
+                db::opt_real(event.value),
+                db::text(&event.title),
+                db::text(&event.message),
+                db::text(event.priority.as_str()),
+            ];
+            let sql = match &transition.prev {
+                None => {
+                    values.push(db::int(transition.rule_updated_at));
+                    EVENT_SQL
+                }
+                Some(prev) => {
+                    values.push(db::text(prev.state.as_str()));
+                    values.push(db::int(prev.since));
+                    values.push(db::int(transition.rule_updated_at));
+                    EVENT_UPDATE_SQL
+                }
+            };
+            statements.push(db.prepare(sql).bind(&values).map_err(unavailable)?);
             events.push((statements.len() - 1, event));
+        }
+        if let Some(state) = transition.step.state {
+            let mut values = vec![
+                db::int(transition.rule_id),
+                db::int(device_id),
+                db::text(state.state.as_str()),
+                db::int(state.since),
+                db::opt_real(state.value),
+                db::opt_int(state.fired_at),
+            ];
+            let sql = match &transition.prev {
+                None => {
+                    values.push(db::int(transition.rule_updated_at));
+                    STATE_SQL
+                }
+                Some(prev) => {
+                    values.push(db::text(prev.state.as_str()));
+                    values.push(db::int(prev.since));
+                    values.push(db::int(transition.rule_updated_at));
+                    STATE_UPDATE_SQL
+                }
+            };
+            statements.push(db.prepare(sql).bind(&values).map_err(unavailable)?);
         }
     }
     Ok(WriteBatch { statements, events })
@@ -421,6 +541,52 @@ fn unavailable(detail: impl Display) -> ApiError {
     ApiError::database_unavailable(detail)
 }
 
+/// Validates metadata lengths and unknown-metric (`extra`) bounds on a parsed
+/// batch before touching D1.
+pub fn validate_batch(batch: &Batch) -> Result<(), ApiError> {
+    if batch.device_key.len() > MAX_LABEL_BYTES {
+        return Err(ApiError::bad_request(format!(
+            "device_id exceeds {MAX_LABEL_BYTES} bytes"
+        )));
+    }
+    if batch.device_key.chars().any(|c| c.is_control()) {
+        return Err(ApiError::bad_request(
+            "device_id must not contain control characters",
+        ));
+    }
+    if batch
+        .location
+        .as_deref()
+        .is_some_and(|s| s.len() > MAX_LABEL_BYTES)
+    {
+        return Err(ApiError::bad_request(format!(
+            "location exceeds {MAX_LABEL_BYTES} bytes"
+        )));
+    }
+    if batch
+        .firmware
+        .as_deref()
+        .is_some_and(|s| s.len() > MAX_LABEL_BYTES)
+    {
+        return Err(ApiError::bad_request(format!(
+            "firmware exceeds {MAX_LABEL_BYTES} bytes"
+        )));
+    }
+    if batch.extra.len() > MAX_EXTRA_METRICS {
+        return Err(ApiError::bad_request(format!(
+            "too many unknown metrics (max {MAX_EXTRA_METRICS})"
+        )));
+    }
+    if let Some(json) = aqm_otlp::extra_json(batch) {
+        if json.len() > MAX_EXTRA_JSON_BYTES {
+            return Err(ApiError::bad_request(format!(
+                "extra metrics JSON exceeds {MAX_EXTRA_JSON_BYTES} bytes"
+            )));
+        }
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // Pure helpers
 // ---------------------------------------------------------------------------
@@ -442,6 +608,20 @@ pub fn evaluate(
     last_ts: Option<i64>,
     now: i64,
 ) -> Vec<(i64, Step)> {
+    evaluate_transitions(rules, states, device_id, batch, last_ts, now)
+        .into_iter()
+        .map(|t| (t.rule_id, t.step))
+        .collect()
+}
+
+fn evaluate_transitions(
+    rules: &[Rule],
+    states: &[KeyedState],
+    device_id: i64,
+    batch: &Batch,
+    last_ts: Option<i64>,
+    now: i64,
+) -> Vec<Transition> {
     let newest = last_ts.is_none_or(|last_ts| batch.ts > last_ts);
     rules
         .iter()
@@ -463,7 +643,12 @@ pub fn evaluate(
                 RuleKind::Offline => aqm_alerts::step_offline(rule, prev, now, now),
                 _ => return None,
             };
-            (step.state.is_some() || step.event.is_some()).then_some((rule.id, step))
+            (step.state.is_some() || step.event.is_some()).then(|| Transition {
+                rule_id: rule.id,
+                rule_updated_at: rule.updated_at,
+                prev: prev.cloned(),
+                step,
+            })
         })
         .collect()
 }

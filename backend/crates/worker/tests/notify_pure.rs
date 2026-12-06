@@ -8,6 +8,8 @@ use aqm_worker::notify::{
 };
 
 const MIGRATION: &str = include_str!("../../../migrations/0001_init.sql");
+const MIGRATION_LEASE: &str =
+    include_str!("../../../migrations/0003_alert_events_indexes_and_lease.sql");
 
 /// The SQL with every run of whitespace turned into one space.
 fn flat(sql: &str) -> String {
@@ -45,7 +47,7 @@ fn conditions(sql: &str) -> Vec<String> {
 fn claim_counts_the_attempt_and_returns_the_id() {
     let sql = flat(CLAIM_SQL);
     assert!(
-        sql.starts_with("UPDATE alert_events SET attempts = attempts + 1 WHERE "),
+        sql.starts_with("UPDATE alert_events SET attempts = attempts + 1, claimed_at = ?3 WHERE "),
         "{sql}"
     );
     assert!(sql.ends_with(" RETURNING id"), "{sql}");
@@ -60,6 +62,7 @@ fn claim_takes_only_an_unsettled_row_with_the_expected_attempts() {
         "attempts = ?2",
         "sent_at IS NULL",
         "send_error IS NULL",
+        "(claimed_at IS NULL OR claimed_at <= ?4)",
     ];
     expected.sort_unstable();
     assert_eq!(found, expected);
@@ -67,7 +70,7 @@ fn claim_takes_only_an_unsettled_row_with_the_expected_attempts() {
 
 #[test]
 fn claim_binds_the_id_and_the_expected_attempts() {
-    assert_eq!(placeholders(CLAIM_SQL), vec![1, 2]);
+    assert_eq!(placeholders(CLAIM_SQL), vec![1, 2, 3, 4]);
 }
 
 #[test]
@@ -95,7 +98,7 @@ fn record_keeps_columns_it_is_given_null_for() {
     assert!(
         sql.starts_with(
             "UPDATE alert_events SET sent_at = COALESCE(?2, sent_at), \
-             send_error = COALESCE(?3, send_error) WHERE "
+             send_error = COALESCE(?3, send_error), claimed_at = NULL WHERE "
         ),
         "{sql}"
     );
@@ -114,6 +117,10 @@ fn claim_and_record_name_only_columns_of_alert_events() {
     for column in ["id", "attempts", "sent_at", "send_error"] {
         assert!(table.contains(&format!("{column} ")), "{column}");
     }
+    assert!(
+        flat(MIGRATION_LEASE).contains("ALTER TABLE alert_events ADD COLUMN claimed_at INTEGER;"),
+        "claimed_at must be added in migration 0003"
+    );
     for sql in [CLAIM_SQL, RECORD_SQL] {
         assert!(flat(sql).starts_with("UPDATE alert_events SET "), "{sql}");
     }
