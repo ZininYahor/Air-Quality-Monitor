@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="dash-title dash-desc">
+  <title id="dash-title">Grafana Cloud Air Quality Dashboard</title>
+  <desc id="dash-desc">Grafana Cloud dark-theme dashboard rendered from real 18-hour indoor telemetry: EPA Air Quality Good, PM2.5 6.4 ug/m3, Temperature 20.9 C, Humidity 35.6%, particle mass breakdown, case fan 2855 rpm, Wi-Fi -61 dBm, and free heap 256 KB.</desc>
+
+  <defs>
+    <clipPath id="frame-clip">
+      <rect x="0.5" y="0.5" width="799" height="499" rx="12"/>
+    </clipPath>
+    <linearGradient id="pm-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5ec6d0" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#5ec6d0" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="temp-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2a950" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f2a950" stop-opacity="0.01"/>
+    </linearGradient>
+    <linearGradient id="green-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4fd1a5" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#4fd1a5" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="blue-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6cb4ee" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6cb4ee" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#frame-clip)">
+    <!-- Grafana Canvas -->
+    <rect width="800" height="500" fill="#111217"/>
+
+    <!-- Top Grafana Toolbar -->
+    <rect x="0" y="0" width="800" height="42" fill="#181b1f"/>
+    <line x1="0" y1="42" x2="800" y2="42" stroke="#262a33" stroke-width="1"/>
+
+    <!-- Grafana orange flame icon dot + breadcrumb -->
+    <circle cx="20" cy="21" r="6" fill="#ff9830" fill-opacity="0.18" stroke="#ff9830" stroke-width="1.3"/>
+    <circle cx="20" cy="21" r="2.2" fill="#ff9830"/>
+    <text x="34" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#e6edf3">Air Quality Monitor</text>
+
+    <!-- Variable pills -->
+    <rect x="176" y="10" width="122" height="22" rx="4" fill="#20242c" stroke="#2d333f" stroke-width="1"/>
+    <text x="184" y="24.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#7d8590">device</text>
+    <text x="228" y="24.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#c9d1d9">sensor-001</text>
+
+    <rect x="306" y="10" width="96" height="22" rx="4" fill="#20242c" stroke="#2d333f" stroke-width="1"/>
+    <text x="314" y="24.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#7d8590">cadence</text>
+    <text x="364" y="24.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#5ec6d0">50 s</text>
+
+    <!-- Right time picker + live dot -->
+    <rect x="614" y="10" width="104" height="22" rx="4" fill="#20242c" stroke="#2d333f" stroke-width="1"/>
+    <text x="666" y="24.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#c9d1d9">Last 18 hours</text>
+
+    <rect x="726" y="10" width="60" height="22" rx="4" fill="#132a24" stroke="#225243" stroke-width="1"/>
+    <circle cx="739" cy="21" r="3" fill="#4fd1a5"/>
+    <text x="748" y="24.5" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="600" fill="#4fd1a5">LIVE</text>
+
+    <!-- ROW 1: 6 KPI Stat Cards (y=54..128, h=74) -->
+    <!-- Card 1: Air quality -->
+    <rect x="14" y="54" width="118" height="74" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <rect x="14" y="54" width="118" height="3" rx="1.5" fill="#4fd1a5"/>
+    <text x="24" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#8b949e">Air quality (EPA)</text>
+    <text x="24" y="101" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700" fill="#4fd1a5">Good</text>
+    <text x="24" y="118" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#6e7681">24h mean 7.3 µg/m³</text>
+
+    <!-- Card 2: PM2.5 -->
+    <rect x="142" y="54" width="120" height="74" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="152" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#8b949e">PM2.5</text>
+    <text x="152" y="96" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="20" font-weight="700" fill="#7ce0e8">6.4</text>
+    <text x="200" y="96" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" fill="#8b949e">µg/m³</text>
+    <path d="M 148.5 107.3 L 149.3 110.3 L 150.2 111.9 L 151.1 113.4 L 152.1 114.8 L 153.4 115.9 L 154.4 116.7 L 155.3 117.5 L 156.2 118.1 L 157.1 118.4 L 158.0 118.8 L 158.9 118.6 L 159.8 117.4 L 160.7 117.2 L 161.6 117.0 L 162.5 117.5 L 163.4 117.7 L 164.2 117.8 L 165.1 117.7 L 166.0 117.6 L 167.0 118.4 L 167.9 119.0 L 168.8 119.2 L 169.7 119.1 L 170.5 119.0 L 171.4 118.7 L 172.3 117.1 L 173.2 115.0 L 174.1 116.4 L 175.0 117.6 L 175.9 118.3 L 176.9 119.9 L 177.7 121.9 L 178.6 122.4 L 179.5 122.1 L 180.4 121.7 L 181.4 121.6 L 182.3 121.3 L 183.2 120.9 L 184.1 120.7 L 184.9 121.0 L 185.8 121.0 L 186.7 120.8 L 187.6 120.5 L 188.6 120.2 L 189.5 120.0 L 190.4 119.5 L 191.3 119.6 L 192.1 119.7 L 193.0 119.7 L 193.9 119.9 L 194.8 120.1 L 195.7 120.1 L 196.6 120.2 L 197.5 120.0 L 198.4 119.9 L 199.3 119.9 L 200.1 119.8 L 201.0 120.1 L 201.9 120.0 L 202.8 119.8 L 203.8 119.5 L 204.7 119.3 L 205.6 119.7 L 206.4 119.6 L 207.3 119.8 L 208.2 119.6 L 209.1 119.4 L 210.0 119.2 L 210.9 119.5 L 211.8 119.6 L 212.7 119.5 L 213.6 119.3 L 214.4 119.4 L 215.3 119.3 L 216.2 119.4 L 217.1 119.4 L 218.0 119.4 L 218.9 119.2 L 219.8 118.9 L 220.7 119.0 L 221.6 118.8 L 222.5 119.0 L 223.4 118.9 L 224.3 118.7 L 225.2 118.8 L 226.1 118.7 L 227.0 118.9 L 227.8 119.0 L 228.7 119.3 L 229.6 119.4 L 230.5 119.5 L 231.4 119.7 L 232.3 119.9 L 233.2 120.2 L 234.1 120.2 L 235.0 120.2 L 235.8 120.3 L 236.7 120.2 L 237.6 120.2 L 238.5 120.1 L 239.5 120.3 L 240.4 120.2 L 241.3 119.8 L 242.1 119.5 L 243.0 119.7 L 243.9 119.8 L 244.8 119.5 L 245.7 119.4 L 246.6 119.1 L 247.5 119.1 L 248.4 118.8 L 249.3 118.9 L 250.2 118.4 L 251.1 118.7 L 252.0 119.2 L 252.9 119.4 L 253.8 119.9 L 254.7 119.6 L 255.6 119.7 L 255.6 124.0 L 148.5 124.0 Z" fill="url(#pm-fill)"/>
+    <path d="M 148.5 107.3 L 149.3 110.3 L 150.2 111.9 L 151.1 113.4 L 152.1 114.8 L 153.4 115.9 L 154.4 116.7 L 155.3 117.5 L 156.2 118.1 L 157.1 118.4 L 158.0 118.8 L 158.9 118.6 L 159.8 117.4 L 160.7 117.2 L 161.6 117.0 L 162.5 117.5 L 163.4 117.7 L 164.2 117.8 L 165.1 117.7 L 166.0 117.6 L 167.0 118.4 L 167.9 119.0 L 168.8 119.2 L 169.7 119.1 L 170.5 119.0 L 171.4 118.7 L 172.3 117.1 L 173.2 115.0 L 174.1 116.4 L 175.0 117.6 L 175.9 118.3 L 176.9 119.9 L 177.7 121.9 L 178.6 122.4 L 179.5 122.1 L 180.4 121.7 L 181.4 121.6 L 182.3 121.3 L 183.2 120.9 L 184.1 120.7 L 184.9 121.0 L 185.8 121.0 L 186.7 120.8 L 187.6 120.5 L 188.6 120.2 L 189.5 120.0 L 190.4 119.5 L 191.3 119.6 L 192.1 119.7 L 193.0 119.7 L 193.9 119.9 L 194.8 120.1 L 195.7 120.1 L 196.6 120.2 L 197.5 120.0 L 198.4 119.9 L 199.3 119.9 L 200.1 119.8 L 201.0 120.1 L 201.9 120.0 L 202.8 119.8 L 203.8 119.5 L 204.7 119.3 L 205.6 119.7 L 206.4 119.6 L 207.3 119.8 L 208.2 119.6 L 209.1 119.4 L 210.0 119.2 L 210.9 119.5 L 211.8 119.6 L 212.7 119.5 L 213.6 119.3 L 214.4 119.4 L 215.3 119.3 L 216.2 119.4 L 217.1 119.4 L 218.0 119.4 L 218.9 119.2 L 219.8 118.9 L 220.7 119.0 L 221.6 118.8 L 222.5 119.0 L 223.4 118.9 L 224.3 118.7 L 225.2 118.8 L 226.1 118.7 L 227.0 118.9 L 227.8 119.0 L 228.7 119.3 L 229.6 119.4 L 230.5 119.5 L 231.4 119.7 L 232.3 119.9 L 233.2 120.2 L 234.1 120.2 L 235.0 120.2 L 235.8 120.3 L 236.7 120.2 L 237.6 120.2 L 238.5 120.1 L 239.5 120.3 L 240.4 120.2 L 241.3 119.8 L 242.1 119.5 L 243.0 119.7 L 243.9 119.8 L 244.8 119.5 L 245.7 119.4 L 246.6 119.1 L 247.5 119.1 L 248.4 118.8 L 249.3 118.9 L 250.2 118.4 L 251.1 118.7 L 252.0 119.2 L 252.9 119.4 L 253.8 119.9 L 254.7 119.6 L 255.6 119.7" fill="none" stroke="#5ec6d0" stroke-width="1.3"/>
+
+    <!-- Card 3: Temperature -->
+    <rect x="272" y="54" width="118" height="74" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="282" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#8b949e">Temperature</text>
+    <text x="282" y="96" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="20" font-weight="700" fill="#f2a950">20.9</text>
+    <text x="336" y="96" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" fill="#8b949e">°C</text>
+    <path d="M 276.5 110.1 L 277.6 109.9 L 278.6 109.2 L 279.7 109.2 L 280.9 113.8 L 282.1 114.8 L 283.2 114.3 L 284.3 114.1 L 285.4 114.6 L 286.5 115.2 L 287.6 116.4 L 288.7 117.0 L 289.8 117.1 L 290.8 117.3 L 291.9 118.1 L 293.0 118.0 L 294.1 118.3 L 295.2 117.5 L 296.3 117.3 L 297.3 115.4 L 298.4 113.6 L 299.5 113.0 L 300.6 112.8 L 301.6 113.2 L 302.8 112.4 L 303.9 111.2 L 304.9 111.4 L 306.0 112.2 L 307.1 112.4 L 308.2 112.0 L 309.2 111.9 L 310.3 112.8 L 311.3 113.5 L 312.5 114.2 L 313.6 113.7 L 314.6 113.6 L 315.7 113.8 L 316.7 114.7 L 317.8 116.0 L 318.9 116.9 L 319.9 116.7 L 321.0 116.3 L 322.2 116.6 L 323.2 117.1 L 324.3 117.8 L 325.4 118.0 L 326.4 117.3 L 327.5 117.1 L 328.6 117.4 L 329.7 117.9 L 330.8 117.9 L 331.8 117.2 L 332.9 117.0 L 334.0 117.3 L 335.0 117.9 L 336.1 117.8 L 337.2 117.3 L 338.2 117.2 L 339.3 117.6 L 340.5 118.1 L 341.5 117.8 L 342.6 117.4 L 343.7 117.4 L 344.7 117.9 L 345.8 118.0 L 346.9 117.9 L 348.0 117.7 L 349.1 117.9 L 350.1 118.2 L 351.2 118.5 L 352.3 118.1 L 353.3 117.9 L 354.4 118.0 L 355.5 118.3 L 356.5 118.7 L 357.6 118.6 L 358.8 118.0 L 359.8 118.1 L 360.9 118.3 L 362.0 118.7 L 363.0 118.8 L 364.1 118.3 L 365.2 118.2 L 366.3 118.5 L 367.4 118.7 L 368.4 118.9 L 369.5 118.0 L 370.6 117.0 L 371.6 117.1 L 372.7 117.6 L 373.8 117.6 L 374.9 116.5 L 376.0 116.3 L 377.0 115.7 L 378.1 115.6 L 379.2 115.9 L 380.2 114.6 L 381.3 114.5 L 382.4 114.8 L 383.5 114.9 L 383.5 124.0 L 276.5 124.0 Z" fill="url(#temp-fill)"/>
+    <path d="M 276.5 110.1 L 277.6 109.9 L 278.6 109.2 L 279.7 109.2 L 280.9 113.8 L 282.1 114.8 L 283.2 114.3 L 284.3 114.1 L 285.4 114.6 L 286.5 115.2 L 287.6 116.4 L 288.7 117.0 L 289.8 117.1 L 290.8 117.3 L 291.9 118.1 L 293.0 118.0 L 294.1 118.3 L 295.2 117.5 L 296.3 117.3 L 297.3 115.4 L 298.4 113.6 L 299.5 113.0 L 300.6 112.8 L 301.6 113.2 L 302.8 112.4 L 303.9 111.2 L 304.9 111.4 L 306.0 112.2 L 307.1 112.4 L 308.2 112.0 L 309.2 111.9 L 310.3 112.8 L 311.3 113.5 L 312.5 114.2 L 313.6 113.7 L 314.6 113.6 L 315.7 113.8 L 316.7 114.7 L 317.8 116.0 L 318.9 116.9 L 319.9 116.7 L 321.0 116.3 L 322.2 116.6 L 323.2 117.1 L 324.3 117.8 L 325.4 118.0 L 326.4 117.3 L 327.5 117.1 L 328.6 117.4 L 329.7 117.9 L 330.8 117.9 L 331.8 117.2 L 332.9 117.0 L 334.0 117.3 L 335.0 117.9 L 336.1 117.8 L 337.2 117.3 L 338.2 117.2 L 339.3 117.6 L 340.5 118.1 L 341.5 117.8 L 342.6 117.4 L 343.7 117.4 L 344.7 117.9 L 345.8 118.0 L 346.9 117.9 L 348.0 117.7 L 349.1 117.9 L 350.1 118.2 L 351.2 118.5 L 352.3 118.1 L 353.3 117.9 L 354.4 118.0 L 355.5 118.3 L 356.5 118.7 L 357.6 118.6 L 358.8 118.0 L 359.8 118.1 L 360.9 118.3 L 362.0 118.7 L 363.0 118.8 L 364.1 118.3 L 365.2 118.2 L 366.3 118.5 L 367.4 118.7 L 368.4 118.9 L 369.5 118.0 L 370.6 117.0 L 371.6 117.1 L 372.7 117.6 L 373.8 117.6 L 374.9 116.5 L 376.0 116.3 L 377.0 115.7 L 378.1 115.6 L 379.2 115.9 L 380.2 114.6 L 381.3 114.5 L 382.4 114.8 L 383.5 114.9" fill="none" stroke="#f2a950" stroke-width="1.3"/>
+
+    <!-- Card 4: Humidity -->
+    <rect x="400" y="54" width="118" height="74" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="410" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#8b949e">Humidity</text>
+    <text x="410" y="96" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="20" font-weight="700" fill="#6cb4ee">35.6</text>
+    <text x="464" y="96" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" fill="#8b949e">%</text>
+    <path d="M 404.5 115.0 L 405.6 114.0 L 406.6 113.4 L 407.7 112.4 L 408.9 110.0 L 410.1 108.9 L 411.2 108.7 L 412.3 108.0 L 413.4 107.3 L 414.5 106.0 L 415.6 108.6 L 416.7 109.8 L 417.8 110.7 L 418.8 110.9 L 419.9 112.5 L 421.0 114.0 L 422.1 115.0 L 423.2 111.1 L 424.3 109.2 L 425.3 108.8 L 426.4 110.3 L 427.5 111.6 L 428.6 110.2 L 429.6 109.2 L 430.8 110.5 L 431.9 111.7 L 432.9 112.5 L 434.0 113.1 L 435.1 113.3 L 436.2 113.8 L 437.2 114.5 L 438.3 114.3 L 439.3 115.1 L 440.5 115.2 L 441.6 115.1 L 442.6 115.7 L 443.7 115.6 L 444.7 115.1 L 445.8 113.6 L 446.9 113.4 L 447.9 113.4 L 449.0 113.8 L 450.2 114.1 L 451.2 114.3 L 452.3 114.4 L 453.4 114.6 L 454.4 115.1 L 455.5 115.7 L 456.6 116.0 L 457.7 116.3 L 458.8 116.3 L 459.8 116.3 L 460.9 116.5 L 462.0 116.8 L 463.0 116.9 L 464.1 117.0 L 465.2 117.4 L 466.2 117.7 L 467.3 117.7 L 468.5 117.8 L 469.5 117.8 L 470.6 118.0 L 471.7 118.1 L 472.7 118.1 L 473.8 118.1 L 474.9 118.1 L 476.0 118.3 L 477.1 118.4 L 478.1 118.4 L 479.2 118.4 L 480.3 118.5 L 481.3 118.6 L 482.4 118.7 L 483.5 118.7 L 484.5 118.7 L 485.6 118.7 L 486.8 118.8 L 487.8 118.8 L 488.9 118.8 L 490.0 118.8 L 491.0 118.8 L 492.1 118.9 L 493.2 119.0 L 494.3 118.9 L 495.4 118.9 L 496.4 118.8 L 497.5 118.7 L 498.6 118.7 L 499.6 118.8 L 500.7 118.7 L 501.8 118.8 L 502.9 118.9 L 504.0 118.8 L 505.0 118.7 L 506.1 118.2 L 507.2 118.0 L 508.2 118.0 L 509.3 118.1 L 510.4 118.1 L 511.5 118.2 L 511.5 124.0 L 404.5 124.0 Z" fill="url(#blue-fill)"/>
+    <path d="M 404.5 115.0 L 405.6 114.0 L 406.6 113.4 L 407.7 112.4 L 408.9 110.0 L 410.1 108.9 L 411.2 108.7 L 412.3 108.0 L 413.4 107.3 L 414.5 106.0 L 415.6 108.6 L 416.7 109.8 L 417.8 110.7 L 418.8 110.9 L 419.9 112.5 L 421.0 114.0 L 422.1 115.0 L 423.2 111.1 L 424.3 109.2 L 425.3 108.8 L 426.4 110.3 L 427.5 111.6 L 428.6 110.2 L 429.6 109.2 L 430.8 110.5 L 431.9 111.7 L 432.9 112.5 L 434.0 113.1 L 435.1 113.3 L 436.2 113.8 L 437.2 114.5 L 438.3 114.3 L 439.3 115.1 L 440.5 115.2 L 441.6 115.1 L 442.6 115.7 L 443.7 115.6 L 444.7 115.1 L 445.8 113.6 L 446.9 113.4 L 447.9 113.4 L 449.0 113.8 L 450.2 114.1 L 451.2 114.3 L 452.3 114.4 L 453.4 114.6 L 454.4 115.1 L 455.5 115.7 L 456.6 116.0 L 457.7 116.3 L 458.8 116.3 L 459.8 116.3 L 460.9 116.5 L 462.0 116.8 L 463.0 116.9 L 464.1 117.0 L 465.2 117.4 L 466.2 117.7 L 467.3 117.7 L 468.5 117.8 L 469.5 117.8 L 470.6 118.0 L 471.7 118.1 L 472.7 118.1 L 473.8 118.1 L 474.9 118.1 L 476.0 118.3 L 477.1 118.4 L 478.1 118.4 L 479.2 118.4 L 480.3 118.5 L 481.3 118.6 L 482.4 118.7 L 483.5 118.7 L 484.5 118.7 L 485.6 118.7 L 486.8 118.8 L 487.8 118.8 L 488.9 118.8 L 490.0 118.8 L 491.0 118.8 L 492.1 118.9 L 493.2 119.0 L 494.3 118.9 L 495.4 118.9 L 496.4 118.8 L 497.5 118.7 L 498.6 118.7 L 499.6 118.8 L 500.7 118.7 L 501.8 118.8 L 502.9 118.9 L 504.0 118.8 L 505.0 118.7 L 506.1 118.2 L 507.2 118.0 L 508.2 118.0 L 509.3 118.1 L 510.4 118.1 L 511.5 118.2" fill="none" stroke="#6cb4ee" stroke-width="1.3"/>
+
+    <!-- Card 5: Case fan -->
+    <rect x="528" y="54" width="124" height="74" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="538" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#8b949e">Case fan (60%)</text>
+    <text x="538" y="99" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="19" font-weight="700" fill="#d2dce0">2855</text>
+    <text x="594" y="99" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" fill="#8b949e">rpm</text>
+    <text x="538" y="118" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#6e7681">Noctua 25 kHz PWM</text>
+
+    <!-- Card 6: Device Health -->
+    <rect x="662" y="54" width="124" height="74" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="672" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#8b949e">SPS30 · ESP32</text>
+    <text x="672" y="99" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="19" font-weight="700" fill="#4fd1a5">OK</text>
+    <text x="704" y="99" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" fill="#c9d1d9">256 KiB</text>
+    <text x="672" y="118" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#6e7681">Wi-Fi -61 dBm</text>
+
+    <!-- ROW 2: Time Series Panels (y=138..324, h=186) -->
+    <!-- Left Panel: PM2.5 / PM10 / PM1.0 History -->
+    <rect x="14" y="138" width="468" height="186" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="26" y="155" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#e6edf3">Particulate matter history</text>
+    <text x="470" y="155" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#6e7681">µg/m³ · live D1 telemetry</text>
+
+    <!-- Y gridlines for PM chart (0, 10, 20, 30) -->
+    <line x1="46" y1="284.0" x2="470" y2="284.0" stroke="#262a33" stroke-width="1"/>
+    <line x1="46" y1="245.9" x2="470" y2="245.9" stroke="#22262e" stroke-width="0.8"/>
+    <line x1="46" y1="207.8" x2="470" y2="207.8" stroke="#22262e" stroke-width="0.8"/>
+    <line x1="46" y1="169.6" x2="470" y2="169.6" stroke="#22262e" stroke-width="0.8"/>
+
+    <text x="40" y="287.0" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">0</text>
+    <text x="40" y="248.9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">10</text>
+    <text x="40" y="210.8" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">20</text>
+    <text x="40" y="172.6" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">30</text>
+
+    <!-- EPA Good threshold line at 9.0 ug/m3 -->
+    <line x1="46" y1="249.7" x2="470" y2="249.7" stroke="#4fd1a5" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="466" y="246.7" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#4fd1a5" fill-opacity="0.8">EPA Good ≤ 9.0</text>
+
+    <!-- Real PM traces -->
+    <path d="M 47.8 191.6 L 51.2 207.9 L 54.8 216.9 L 58.3 225.1 L 62.3 232.8 L 67.1 238.9 L 71.2 243.4 L 74.8 248.0 L 78.2 251.2 L 81.6 252.9 L 85.1 254.9 L 88.7 254.1 L 92.3 247.2 L 95.8 246.5 L 99.4 245.3 L 102.9 247.9 L 106.3 248.9 L 109.7 249.7 L 113.3 249.1 L 116.8 248.4 L 120.4 252.8 L 124.0 256.3 L 127.5 257.1 L 131.1 257.0 L 134.5 256.5 L 137.9 254.5 L 141.5 245.8 L 145.0 234.0 L 148.6 242.0 L 152.2 248.7 L 155.7 252.6 L 159.3 261.4 L 162.7 272.2 L 166.1 275.3 L 169.6 273.4 L 173.3 271.5 L 177.0 270.7 L 180.6 269.1 L 184.1 267.0 L 187.7 265.8 L 191.0 267.4 L 194.4 267.1 L 197.9 266.5 L 201.5 264.7 L 205.2 263.1 L 208.8 261.6 L 212.4 259.0 L 215.9 259.6 L 219.3 260.2 L 222.7 260.2 L 226.2 261.3 L 229.8 262.5 L 233.3 262.4 L 236.9 262.8 L 240.4 261.9 L 243.9 261.4 L 247.3 261.3 L 250.7 260.8 L 254.2 262.1 L 257.8 262.1 L 261.3 260.7 L 264.9 259.0 L 268.4 258.1 L 272.0 260.3 L 275.4 259.7 L 278.7 260.6 L 282.3 259.4 L 285.8 258.6 L 289.4 257.5 L 292.9 258.9 L 296.5 259.6 L 300.0 258.9 L 303.4 257.7 L 306.8 258.3 L 310.3 257.7 L 313.9 258.5 L 317.4 258.7 L 320.9 258.6 L 324.5 257.5 L 328.0 255.6 L 331.4 256.3 L 334.8 255.3 L 338.3 256.4 L 341.9 255.5 L 345.4 254.5 L 349.0 254.9 L 352.5 254.7 L 356.1 256.0 L 359.4 256.5 L 362.8 258.2 L 366.4 258.4 L 369.9 259.3 L 373.5 260.3 L 377.0 261.5 L 380.5 262.8 L 384.1 262.7 L 387.5 262.8 L 390.9 263.4 L 394.4 262.9 L 397.9 262.8 L 401.5 262.5 L 405.0 263.6 L 408.6 262.9 L 412.1 260.5 L 415.5 259.3 L 418.9 260.0 L 422.4 260.5 L 426.0 259.1 L 429.5 258.7 L 433.1 256.6 L 436.6 257.1 L 440.3 255.0 L 443.7 255.9 L 447.1 252.9 L 450.7 254.8 L 454.2 257.4 L 457.8 258.2 L 461.3 261.2 L 464.8 259.5 L 468.4 260.2 L 468.4 284.0 L 47.8 284.0 Z" fill="url(#pm-fill)"/>
+    <path d="M 47.8 184.6 L 51.2 203.9 L 54.8 213.0 L 58.3 221.6 L 62.3 230.3 L 67.1 237.3 L 71.2 241.9 L 74.8 246.9 L 78.2 250.4 L 81.6 252.2 L 85.1 254.3 L 88.7 253.5 L 92.3 246.6 L 95.8 245.8 L 99.4 244.2 L 102.9 247.3 L 106.3 248.3 L 109.7 249.0 L 113.3 248.7 L 116.8 247.9 L 120.4 252.3 L 124.0 256.0 L 127.5 256.9 L 131.1 256.8 L 134.5 256.3 L 137.9 254.4 L 141.5 245.3 L 145.0 233.4 L 148.6 241.4 L 152.2 248.4 L 155.7 252.2 L 159.3 261.2 L 162.7 272.0 L 166.1 275.1 L 169.6 273.4 L 173.3 271.4 L 177.0 270.4 L 180.6 269.0 L 184.1 266.9 L 187.7 265.7 L 191.0 267.3 L 194.4 267.0 L 197.9 266.4 L 201.5 264.6 L 205.2 262.5 L 208.8 261.1 L 212.4 258.5 L 215.9 259.3 L 219.3 259.8 L 222.7 259.5 L 226.2 261.0 L 229.8 262.3 L 233.3 262.1 L 236.9 262.5 L 240.4 261.6 L 243.9 261.0 L 247.3 261.1 L 250.7 260.5 L 254.2 261.8 L 257.8 261.7 L 261.3 260.4 L 264.9 258.6 L 268.4 257.7 L 272.0 260.1 L 275.4 259.5 L 278.7 260.4 L 282.3 259.0 L 285.8 258.3 L 289.4 257.2 L 292.9 258.6 L 296.5 259.3 L 300.0 258.8 L 303.4 257.5 L 306.8 257.9 L 310.3 257.4 L 313.9 258.2 L 317.4 258.4 L 320.9 258.3 L 324.5 257.2 L 328.0 255.3 L 331.4 256.0 L 334.8 254.9 L 338.3 256.1 L 341.9 255.2 L 345.4 254.3 L 349.0 254.6 L 352.5 254.4 L 356.1 255.7 L 359.4 256.2 L 362.8 257.9 L 366.4 258.0 L 369.9 259.1 L 373.5 260.1 L 377.0 261.4 L 380.5 262.6 L 384.1 262.5 L 387.5 262.6 L 390.9 263.1 L 394.4 262.8 L 397.9 262.6 L 401.5 262.2 L 405.0 263.4 L 408.6 262.7 L 412.1 260.3 L 415.5 259.2 L 418.9 259.9 L 422.4 260.4 L 426.0 258.8 L 429.5 258.4 L 433.1 256.4 L 436.6 256.8 L 440.3 254.1 L 443.7 255.5 L 447.1 252.5 L 450.7 254.4 L 454.2 257.2 L 457.8 258.1 L 461.3 260.9 L 464.8 259.1 L 468.4 259.8" fill="none" stroke="#a371f7" stroke-width="1.2" stroke-opacity="0.75"/>
+    <path d="M 47.8 201.9 L 51.2 215.1 L 54.8 223.6 L 58.3 230.9 L 62.3 237.5 L 67.1 242.5 L 71.2 246.7 L 74.8 250.8 L 78.2 253.5 L 81.6 255.2 L 85.1 257.0 L 88.7 256.1 L 92.3 249.7 L 95.8 249.1 L 99.4 248.2 L 102.9 250.4 L 106.3 251.3 L 109.7 252.1 L 113.3 251.3 L 116.8 250.7 L 120.4 254.8 L 124.0 258.0 L 127.5 258.8 L 131.1 258.6 L 134.5 258.2 L 137.9 256.3 L 141.5 248.2 L 145.0 237.1 L 148.6 244.6 L 152.2 250.8 L 155.7 254.5 L 159.3 262.7 L 162.7 273.1 L 166.1 275.8 L 169.6 274.0 L 173.3 272.3 L 177.0 271.6 L 180.6 270.0 L 184.1 268.0 L 187.7 266.9 L 191.0 268.4 L 194.4 268.1 L 197.9 267.6 L 201.5 265.9 L 205.2 264.7 L 208.8 263.1 L 212.4 260.8 L 215.9 261.2 L 219.3 261.8 L 222.7 262.0 L 226.2 262.9 L 229.8 263.9 L 233.3 263.8 L 236.9 264.2 L 240.4 263.3 L 243.9 262.9 L 247.3 262.8 L 250.7 262.3 L 254.2 263.5 L 257.8 263.6 L 261.3 262.1 L 264.9 260.6 L 268.4 259.9 L 272.0 261.8 L 275.4 261.2 L 278.7 262.1 L 282.3 261.0 L 285.8 260.2 L 289.4 259.2 L 292.9 260.4 L 296.5 261.1 L 300.0 260.4 L 303.4 259.3 L 306.8 259.9 L 310.3 259.3 L 313.9 260.1 L 317.4 260.3 L 320.9 260.2 L 324.5 259.2 L 328.0 257.4 L 331.4 257.9 L 334.8 257.2 L 338.3 258.1 L 341.9 257.3 L 345.4 256.3 L 349.0 256.7 L 352.5 256.4 L 356.1 257.8 L 359.4 258.2 L 362.8 259.8 L 366.4 260.0 L 369.9 260.7 L 373.5 261.7 L 377.0 262.8 L 380.5 264.0 L 384.1 263.9 L 387.5 264.0 L 390.9 264.7 L 394.4 264.2 L 397.9 264.1 L 401.5 263.9 L 405.0 264.9 L 408.6 264.3 L 412.1 261.9 L 415.5 260.7 L 418.9 261.4 L 422.4 261.9 L 426.0 260.7 L 429.5 260.2 L 433.1 258.3 L 436.6 258.7 L 440.3 257.2 L 443.7 257.7 L 447.1 254.9 L 450.7 256.7 L 454.2 259.1 L 457.8 259.8 L 461.3 262.6 L 464.8 261.2 L 468.4 261.8" fill="none" stroke="#4fd1a5" stroke-width="1.1" stroke-opacity="0.6"/>
+    <path d="M 47.8 191.6 L 51.2 207.9 L 54.8 216.9 L 58.3 225.1 L 62.3 232.8 L 67.1 238.9 L 71.2 243.4 L 74.8 248.0 L 78.2 251.2 L 81.6 252.9 L 85.1 254.9 L 88.7 254.1 L 92.3 247.2 L 95.8 246.5 L 99.4 245.3 L 102.9 247.9 L 106.3 248.9 L 109.7 249.7 L 113.3 249.1 L 116.8 248.4 L 120.4 252.8 L 124.0 256.3 L 127.5 257.1 L 131.1 257.0 L 134.5 256.5 L 137.9 254.5 L 141.5 245.8 L 145.0 234.0 L 148.6 242.0 L 152.2 248.7 L 155.7 252.6 L 159.3 261.4 L 162.7 272.2 L 166.1 275.3 L 169.6 273.4 L 173.3 271.5 L 177.0 270.7 L 180.6 269.1 L 184.1 267.0 L 187.7 265.8 L 191.0 267.4 L 194.4 267.1 L 197.9 266.5 L 201.5 264.7 L 205.2 263.1 L 208.8 261.6 L 212.4 259.0 L 215.9 259.6 L 219.3 260.2 L 222.7 260.2 L 226.2 261.3 L 229.8 262.5 L 233.3 262.4 L 236.9 262.8 L 240.4 261.9 L 243.9 261.4 L 247.3 261.3 L 250.7 260.8 L 254.2 262.1 L 257.8 262.1 L 261.3 260.7 L 264.9 259.0 L 268.4 258.1 L 272.0 260.3 L 275.4 259.7 L 278.7 260.6 L 282.3 259.4 L 285.8 258.6 L 289.4 257.5 L 292.9 258.9 L 296.5 259.6 L 300.0 258.9 L 303.4 257.7 L 306.8 258.3 L 310.3 257.7 L 313.9 258.5 L 317.4 258.7 L 320.9 258.6 L 324.5 257.5 L 328.0 255.6 L 331.4 256.3 L 334.8 255.3 L 338.3 256.4 L 341.9 255.5 L 345.4 254.5 L 349.0 254.9 L 352.5 254.7 L 356.1 256.0 L 359.4 256.5 L 362.8 258.2 L 366.4 258.4 L 369.9 259.3 L 373.5 260.3 L 377.0 261.5 L 380.5 262.8 L 384.1 262.7 L 387.5 262.8 L 390.9 263.4 L 394.4 262.9 L 397.9 262.8 L 401.5 262.5 L 405.0 263.6 L 408.6 262.9 L 412.1 260.5 L 415.5 259.3 L 418.9 260.0 L 422.4 260.5 L 426.0 259.1 L 429.5 258.7 L 433.1 256.6 L 436.6 257.1 L 440.3 255.0 L 443.7 255.9 L 447.1 252.9 L 450.7 254.8 L 454.2 257.4 L 457.8 258.2 L 461.3 261.2 L 464.8 259.5 L 468.4 260.2" fill="none" stroke="#5ec6d0" stroke-width="1.8"/>
+
+    <!-- X axis labels + legend -->
+    <text x="46" y="298" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">-18h</text>
+    <text x="186" y="298" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">-12h</text>
+    <text x="326" y="298" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">-6h</text>
+    <text x="470" y="298" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">now</text>
+
+    <line x1="26" y1="312" x2="38" y2="312" stroke="#5ec6d0" stroke-width="2"/>
+    <text x="42" y="315" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#c9d1d9">PM2.5 (6.4)</text>
+    <line x1="126" y1="312" x2="138" y2="312" stroke="#a371f7" stroke-width="2"/>
+    <text x="142" y="315" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#8b949e">PM10 (6.5)</text>
+    <line x1="220" y1="312" x2="232" y2="312" stroke="#4fd1a5" stroke-width="2"/>
+    <text x="236" y="315" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#8b949e">PM1.0 (6.0)</text>
+
+    <!-- Right Panel: Temperature & Humidity History -->
+    <rect x="492" y="138" width="294" height="186" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="504" y="155" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#e6edf3">Temperature &amp; humidity</text>
+    <text x="774" y="155" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#6e7681">SHT45</text>
+
+    <!-- Y gridlines -->
+    <line x1="524" y1="284.0" x2="746" y2="284.0" stroke="#262a33" stroke-width="1"/>
+    <line x1="524" y1="223.0" x2="746" y2="223.0" stroke="#22262e" stroke-width="0.8"/>
+    <line x1="524" y1="162.0" x2="746" y2="162.0" stroke="#22262e" stroke-width="0.8"/>
+
+    <!-- Left axis (Temp °C) -->
+    <text x="519" y="287.0" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#f2a950">18°</text>
+    <text x="519" y="226.0" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#f2a950">21.5°</text>
+    <text x="519" y="165.0" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#f2a950">25°</text>
+
+    <!-- Right axis (RH %) -->
+    <text x="750" y="287.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#6cb4ee">25%</text>
+    <text x="750" y="226.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#6cb4ee">45%</text>
+    <text x="750" y="165.0" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#6cb4ee">65%</text>
+
+    <path d="M 525.0 206.7 L 527.2 205.8 L 529.4 201.7 L 531.6 202.0 L 534.0 227.5 L 536.6 232.8 L 538.9 230.4 L 541.1 229.3 L 543.4 232.0 L 545.7 235.3 L 547.9 241.6 L 550.1 245.0 L 552.3 245.9 L 554.5 246.8 L 556.7 251.5 L 558.9 250.5 L 561.2 252.2 L 563.5 248.1 L 565.7 247.1 L 567.9 236.1 L 570.1 226.4 L 572.3 223.0 L 574.5 222.0 L 576.7 224.1 L 579.0 219.4 L 581.3 213.1 L 583.5 214.2 L 585.7 218.4 L 587.9 219.7 L 590.1 217.6 L 592.3 216.7 L 594.5 221.9 L 596.7 226.0 L 598.9 229.5 L 601.2 226.9 L 603.4 226.5 L 605.6 227.6 L 607.7 232.4 L 609.9 239.7 L 612.1 244.8 L 614.3 243.4 L 616.6 241.4 L 618.9 242.9 L 621.1 246.0 L 623.3 249.7 L 625.4 250.9 L 627.6 247.0 L 629.8 245.9 L 632.0 247.6 L 634.3 250.4 L 636.6 250.3 L 638.8 246.2 L 641.0 245.1 L 643.2 246.9 L 645.4 250.0 L 647.5 249.6 L 649.7 246.6 L 651.9 246.5 L 654.2 248.6 L 656.5 251.3 L 658.7 249.3 L 660.9 247.5 L 663.1 247.6 L 665.3 250.3 L 667.4 250.9 L 669.6 250.2 L 671.9 249.1 L 674.2 250.0 L 676.4 252.0 L 678.6 253.3 L 680.8 251.1 L 683.0 250.1 L 685.2 250.8 L 687.4 252.5 L 689.5 254.6 L 691.8 253.9 L 694.1 250.8 L 696.3 251.3 L 698.5 252.5 L 700.7 254.6 L 702.9 255.2 L 705.1 252.3 L 707.3 251.6 L 709.5 253.4 L 711.8 254.6 L 714.0 255.5 L 716.2 250.9 L 718.4 245.4 L 720.6 245.9 L 722.8 248.5 L 725.0 248.3 L 727.3 242.7 L 729.5 241.2 L 731.7 237.9 L 733.9 237.2 L 736.0 239.1 L 738.2 231.6 L 740.4 231.4 L 742.6 232.9 L 744.9 233.6 L 744.9 284.0 L 525.0 284.0 Z" fill="url(#temp-fill)"/>
+    <path d="M 525.0 233.8 L 527.2 228.8 L 529.4 225.0 L 531.6 219.6 L 534.0 206.3 L 536.6 200.0 L 538.9 199.2 L 541.1 195.1 L 543.4 191.4 L 545.7 184.2 L 547.9 198.6 L 550.1 205.2 L 552.3 210.0 L 554.5 211.4 L 556.7 220.0 L 558.9 228.4 L 561.2 234.0 L 563.5 212.5 L 565.7 202.0 L 567.9 199.9 L 570.1 207.8 L 572.3 215.2 L 574.5 207.5 L 576.7 201.8 L 579.0 209.0 L 581.3 216.0 L 583.5 220.1 L 585.7 223.7 L 587.9 224.7 L 590.1 227.2 L 592.3 231.4 L 594.5 230.2 L 596.7 234.8 L 598.9 235.1 L 601.2 234.9 L 603.4 238.1 L 605.6 237.7 L 607.7 234.6 L 609.9 226.5 L 612.1 225.1 L 614.3 225.5 L 616.6 227.7 L 618.9 229.2 L 621.1 230.2 L 623.3 231.0 L 625.4 231.8 L 627.6 234.7 L 629.8 237.9 L 632.0 239.8 L 634.3 241.5 L 636.6 241.3 L 638.8 241.1 L 641.0 242.7 L 643.2 244.1 L 645.4 244.6 L 647.5 245.4 L 649.7 247.4 L 651.9 248.8 L 654.2 249.2 L 656.5 249.4 L 658.7 249.9 L 660.9 250.6 L 663.1 251.2 L 665.3 251.2 L 667.4 251.5 L 669.6 251.3 L 671.9 252.4 L 674.2 252.8 L 676.4 253.0 L 678.6 252.9 L 680.8 253.4 L 683.0 254.0 L 685.2 254.5 L 687.4 254.7 L 689.5 254.6 L 691.8 254.7 L 694.1 255.1 L 696.3 255.4 L 698.5 255.4 L 700.7 255.3 L 702.9 255.2 L 705.1 255.7 L 707.3 256.0 L 709.5 255.9 L 711.8 255.8 L 714.0 255.4 L 716.2 254.5 L 718.4 254.8 L 720.6 255.0 L 722.8 254.6 L 725.0 255.2 L 727.3 255.7 L 729.5 255.3 L 731.7 254.5 L 733.9 251.7 L 736.0 250.5 L 738.2 250.6 L 740.4 251.2 L 742.6 251.2 L 744.9 251.7" fill="none" stroke="#6cb4ee" stroke-width="1.5" stroke-opacity="0.9"/>
+    <path d="M 525.0 206.7 L 527.2 205.8 L 529.4 201.7 L 531.6 202.0 L 534.0 227.5 L 536.6 232.8 L 538.9 230.4 L 541.1 229.3 L 543.4 232.0 L 545.7 235.3 L 547.9 241.6 L 550.1 245.0 L 552.3 245.9 L 554.5 246.8 L 556.7 251.5 L 558.9 250.5 L 561.2 252.2 L 563.5 248.1 L 565.7 247.1 L 567.9 236.1 L 570.1 226.4 L 572.3 223.0 L 574.5 222.0 L 576.7 224.1 L 579.0 219.4 L 581.3 213.1 L 583.5 214.2 L 585.7 218.4 L 587.9 219.7 L 590.1 217.6 L 592.3 216.7 L 594.5 221.9 L 596.7 226.0 L 598.9 229.5 L 601.2 226.9 L 603.4 226.5 L 605.6 227.6 L 607.7 232.4 L 609.9 239.7 L 612.1 244.8 L 614.3 243.4 L 616.6 241.4 L 618.9 242.9 L 621.1 246.0 L 623.3 249.7 L 625.4 250.9 L 627.6 247.0 L 629.8 245.9 L 632.0 247.6 L 634.3 250.4 L 636.6 250.3 L 638.8 246.2 L 641.0 245.1 L 643.2 246.9 L 645.4 250.0 L 647.5 249.6 L 649.7 246.6 L 651.9 246.5 L 654.2 248.6 L 656.5 251.3 L 658.7 249.3 L 660.9 247.5 L 663.1 247.6 L 665.3 250.3 L 667.4 250.9 L 669.6 250.2 L 671.9 249.1 L 674.2 250.0 L 676.4 252.0 L 678.6 253.3 L 680.8 251.1 L 683.0 250.1 L 685.2 250.8 L 687.4 252.5 L 689.5 254.6 L 691.8 253.9 L 694.1 250.8 L 696.3 251.3 L 698.5 252.5 L 700.7 254.6 L 702.9 255.2 L 705.1 252.3 L 707.3 251.6 L 709.5 253.4 L 711.8 254.6 L 714.0 255.5 L 716.2 250.9 L 718.4 245.4 L 720.6 245.9 L 722.8 248.5 L 725.0 248.3 L 727.3 242.7 L 729.5 241.2 L 731.7 237.9 L 733.9 237.2 L 736.0 239.1 L 738.2 231.6 L 740.4 231.4 L 742.6 232.9 L 744.9 233.6" fill="none" stroke="#f2a950" stroke-width="1.8"/>
+
+    <text x="524" y="298" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">-18h</text>
+    <text x="635" y="298" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">-9h</text>
+    <text x="746" y="298" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">now</text>
+
+    <line x1="504" y1="312" x2="516" y2="312" stroke="#f2a950" stroke-width="2"/>
+    <text x="520" y="315" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#c9d1d9">Temp (20.9 °C)</text>
+    <line x1="628" y1="312" x2="640" y2="312" stroke="#6cb4ee" stroke-width="2"/>
+    <text x="644" y="315" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#c9d1d9">RH (35.6%)</text>
+
+    <!-- ROW 3: Particulate Size Breakdown + Device Health (y=334..486, h=152) -->
+    <!-- Left: Mass Concentration by Size Class + Cleaning Schedule -->
+    <rect x="14" y="334" width="390" height="152" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="26" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#e6edf3">Size distribution &amp; SPS30 maintenance</text>
+    <text x="392" y="352" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#6e7681">typical 0.48 µm</text>
+
+    <!-- Horizontal bars for PM1.0, PM2.5, PM4.0, PM10 -->
+    <text x="26" y="375" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#8b949e">PM1.0</text>
+    <rect x="74" y="366" width="230" height="10" rx="3" fill="#20242c"/>
+    <rect x="74" y="366" width="137.2" height="10" rx="3" fill="#4fd1a5"/>
+    <text x="392" y="375" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#c9d1d9">5.96 µg/m³</text>
+
+    <text x="26" y="396" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#8b949e">PM2.5</text>
+    <rect x="74" y="387" width="230" height="10" rx="3" fill="#20242c"/>
+    <rect x="74" y="387" width="146.7" height="10" rx="3" fill="#5ec6d0"/>
+    <text x="392" y="396" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#c9d1d9">6.38 µg/m³</text>
+
+    <text x="26" y="417" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#8b949e">PM4.0</text>
+    <rect x="74" y="408" width="230" height="10" rx="3" fill="#20242c"/>
+    <rect x="74" y="408" width="148.1" height="10" rx="3" fill="#6cb4ee"/>
+    <text x="392" y="417" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#c9d1d9">6.44 µg/m³</text>
+
+    <text x="26" y="438" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#8b949e">PM10</text>
+    <rect x="74" y="429" width="230" height="10" rx="3" fill="#20242c"/>
+    <rect x="74" y="429" width="148.8" height="10" rx="3" fill="#a371f7"/>
+    <text x="392" y="438" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#c9d1d9">6.47 µg/m³</text>
+
+    <!-- Fan cleaning cycle bar -->
+    <line x1="26" y1="452" x2="392" y2="452" stroke="#262a33" stroke-width="1"/>
+    <text x="26" y="471" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#8b949e">SPS30 fan clean</text>
+    <rect x="128" y="463" width="176" height="8" rx="4" fill="#20242c"/>
+    <rect x="128" y="463" width="122.9" height="8" rx="4" fill="#e2a94f"/>
+    <text x="392" y="471" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#e2a94f">58.6 / 84.0 h</text>
+
+    <!-- Middle-Right: Case fan speed history -->
+    <rect x="414" y="334" width="192" height="152" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="426" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#e6edf3">Case fan speed</text>
+    <text x="426" y="382" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="18" font-weight="700" fill="#4fd1a5">2855 <tspan font-size="10" font-weight="400" fill="#8b949e">rpm</tspan></text>
+    <path d="M 427.1 450.9 L 429.1 450.6 L 431.2 450.4 L 433.8 421.3 L 436.3 417.3 L 438.4 417.1 L 440.5 417.1 L 442.6 417.3 L 444.7 417.6 L 446.8 417.7 L 448.9 417.8 L 450.9 417.9 L 453.0 417.9 L 455.2 417.9 L 457.2 417.8 L 459.3 417.4 L 461.5 416.9 L 463.5 416.8 L 465.6 416.8 L 467.7 416.7 L 469.8 416.4 L 471.8 416.5 L 474.0 416.7 L 476.1 415.7 L 478.2 409.9 L 480.3 410.2 L 482.4 410.4 L 484.5 410.3 L 486.6 410.3 L 488.7 410.3 L 490.8 410.7 L 492.9 411.1 L 495.0 411.0 L 497.1 410.9 L 499.1 411.0 L 501.2 411.2 L 503.3 411.3 L 505.4 411.1 L 507.5 411.1 L 509.6 411.3 L 511.6 411.2 L 513.7 411.1 L 515.9 411.1 L 517.9 411.2 L 520.0 411.2 L 522.1 411.1 L 524.2 411.2 L 526.3 411.3 L 528.4 411.2 L 530.4 411.1 L 532.4 411.2 L 534.6 411.3 L 536.7 411.3 L 538.7 411.2 L 540.8 411.3 L 542.9 411.4 L 545.0 411.3 L 547.1 411.3 L 549.2 411.3 L 551.2 411.5 L 553.3 411.4 L 555.4 411.3 L 557.5 411.4 L 559.6 411.5 L 561.7 411.5 L 563.7 411.4 L 565.8 411.4 L 567.9 411.5 L 570.0 411.5 L 572.0 411.3 L 574.1 411.1 L 576.2 411.2 L 578.3 411.2 L 580.4 410.9 L 582.6 410.8 L 584.6 410.7 L 586.7 410.9 L 588.8 410.6 L 590.9 410.5 L 593.0 410.6 L 593.0 456.0 L 427.1 456.0 Z" fill="url(#green-fill)"/>
+    <path d="M 427.1 450.9 L 429.1 450.6 L 431.2 450.4 L 433.8 421.3 L 436.3 417.3 L 438.4 417.1 L 440.5 417.1 L 442.6 417.3 L 444.7 417.6 L 446.8 417.7 L 448.9 417.8 L 450.9 417.9 L 453.0 417.9 L 455.2 417.9 L 457.2 417.8 L 459.3 417.4 L 461.5 416.9 L 463.5 416.8 L 465.6 416.8 L 467.7 416.7 L 469.8 416.4 L 471.8 416.5 L 474.0 416.7 L 476.1 415.7 L 478.2 409.9 L 480.3 410.2 L 482.4 410.4 L 484.5 410.3 L 486.6 410.3 L 488.7 410.3 L 490.8 410.7 L 492.9 411.1 L 495.0 411.0 L 497.1 410.9 L 499.1 411.0 L 501.2 411.2 L 503.3 411.3 L 505.4 411.1 L 507.5 411.1 L 509.6 411.3 L 511.6 411.2 L 513.7 411.1 L 515.9 411.1 L 517.9 411.2 L 520.0 411.2 L 522.1 411.1 L 524.2 411.2 L 526.3 411.3 L 528.4 411.2 L 530.4 411.1 L 532.4 411.2 L 534.6 411.3 L 536.7 411.3 L 538.7 411.2 L 540.8 411.3 L 542.9 411.4 L 545.0 411.3 L 547.1 411.3 L 549.2 411.3 L 551.2 411.5 L 553.3 411.4 L 555.4 411.3 L 557.5 411.4 L 559.6 411.5 L 561.7 411.5 L 563.7 411.4 L 565.8 411.4 L 567.9 411.5 L 570.0 411.5 L 572.0 411.3 L 574.1 411.1 L 576.2 411.2 L 578.3 411.2 L 580.4 410.9 L 582.6 410.8 L 584.6 410.7 L 586.7 410.9 L 588.8 410.6 L 590.9 410.5 L 593.0 410.6" fill="none" stroke="#4fd1a5" stroke-width="1.5"/>
+    <line x1="426" y1="456" x2="594" y2="456" stroke="#262a33" stroke-width="1"/>
+    <text x="426" y="472" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">PCNT tach · 10 µs filter</text>
+
+    <!-- Far-Right: Wi-Fi RSSI & Heap -->
+    <rect x="616" y="334" width="170" height="152" rx="6" fill="#181b1f" stroke="#262a33" stroke-width="1"/>
+    <text x="628" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#e6edf3">Wi-Fi signal</text>
+    <text x="628" y="382" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="18" font-weight="700" fill="#6cb4ee">-61 <tspan font-size="10" font-weight="400" fill="#8b949e">dBm</tspan></text>
+    <path d="M 616.9 429.4 L 618.7 434.1 L 620.6 437.6 L 622.7 431.0 L 624.9 430.4 L 626.8 430.5 L 628.7 430.8 L 630.6 431.3 L 632.5 436.9 L 634.4 435.4 L 636.4 436.5 L 638.2 439.7 L 640.1 436.7 L 642.0 434.9 L 643.9 431.3 L 645.8 436.2 L 647.7 438.3 L 649.6 427.3 L 651.6 424.0 L 653.5 418.1 L 655.4 417.4 L 657.2 420.0 L 659.2 428.5 L 661.1 424.6 L 662.9 427.4 L 664.8 436.5 L 666.7 440.3 L 668.6 438.3 L 670.5 433.3 L 672.4 428.5 L 674.3 428.8 L 676.2 427.9 L 678.1 427.6 L 680.0 427.2 L 681.9 425.3 L 683.8 424.6 L 685.6 424.2 L 687.5 423.9 L 689.4 424.4 L 691.3 424.3 L 693.3 424.0 L 695.1 423.9 L 697.0 423.5 L 698.9 424.1 L 700.8 424.1 L 702.7 424.2 L 704.6 424.5 L 706.5 425.0 L 708.4 424.7 L 710.2 423.9 L 712.1 424.0 L 714.0 424.2 L 715.9 423.3 L 717.9 423.5 L 719.7 423.5 L 721.6 423.9 L 723.5 423.7 L 725.4 423.3 L 727.3 424.3 L 729.2 423.9 L 731.1 423.5 L 733.0 424.3 L 734.9 423.7 L 736.8 424.2 L 738.7 424.0 L 740.6 423.8 L 742.5 423.8 L 744.4 424.0 L 746.3 424.0 L 748.2 428.5 L 750.1 429.5 L 751.9 429.6 L 753.8 428.7 L 755.7 429.0 L 757.6 432.4 L 759.5 426.9 L 761.4 430.3 L 763.3 430.0 L 765.2 423.0 L 767.1 425.5 L 767.1 456.0 L 616.9 456.0 Z" fill="url(#blue-fill)"/>
+    <path d="M 616.9 429.4 L 618.7 434.1 L 620.6 437.6 L 622.7 431.0 L 624.9 430.4 L 626.8 430.5 L 628.7 430.8 L 630.6 431.3 L 632.5 436.9 L 634.4 435.4 L 636.4 436.5 L 638.2 439.7 L 640.1 436.7 L 642.0 434.9 L 643.9 431.3 L 645.8 436.2 L 647.7 438.3 L 649.6 427.3 L 651.6 424.0 L 653.5 418.1 L 655.4 417.4 L 657.2 420.0 L 659.2 428.5 L 661.1 424.6 L 662.9 427.4 L 664.8 436.5 L 666.7 440.3 L 668.6 438.3 L 670.5 433.3 L 672.4 428.5 L 674.3 428.8 L 676.2 427.9 L 678.1 427.6 L 680.0 427.2 L 681.9 425.3 L 683.8 424.6 L 685.6 424.2 L 687.5 423.9 L 689.4 424.4 L 691.3 424.3 L 693.3 424.0 L 695.1 423.9 L 697.0 423.5 L 698.9 424.1 L 700.8 424.1 L 702.7 424.2 L 704.6 424.5 L 706.5 425.0 L 708.4 424.7 L 710.2 423.9 L 712.1 424.0 L 714.0 424.2 L 715.9 423.3 L 717.9 423.5 L 719.7 423.5 L 721.6 423.9 L 723.5 423.7 L 725.4 423.3 L 727.3 424.3 L 729.2 423.9 L 731.1 423.5 L 733.0 424.3 L 734.9 423.7 L 736.8 424.2 L 738.7 424.0 L 740.6 423.8 L 742.5 423.8 L 744.4 424.0 L 746.3 424.0 L 748.2 428.5 L 750.1 429.5 L 751.9 429.6 L 753.8 428.7 L 755.7 429.0 L 757.6 432.4 L 759.5 426.9 L 761.4 430.3 L 763.3 430.0 L 765.2 423.0 L 767.1 425.5" fill="none" stroke="#6cb4ee" stroke-width="1.5"/>
+    <line x1="628" y1="456" x2="774" y2="456" stroke="#262a33" stroke-width="1"/>
+    <text x="628" y="472" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6e7681">heap 256 KiB · 0 allocs</text>
+  </g>
+
+  <rect x="0.5" y="0.5" width="799" height="499" rx="12" fill="none" stroke="#2b313c" stroke-width="1"/>
+</svg>

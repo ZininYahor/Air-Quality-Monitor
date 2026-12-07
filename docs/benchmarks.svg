@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300" role="img" aria-labelledby="bench-title bench-desc">
+  <title id="bench-title">Performance and Free-Tier Headroom</title>
+  <desc id="bench-desc">Benchmark improvements and Cloudflare Free-tier headroom: wasm-to-JS crossings cut by 85 percent from 426 to 65, ESP32 OTLP build 9.1x faster from 35.1 to 3.87 microseconds with zero heap allocations, Wasm binary shrunk 23 percent from 700 to 541 KB, live Cloudflare CPU 2-3 ms out of 10 ms limit, D1 daily reads 0.48 percent and writes 5.33 percent of Free limits.</desc>
+
+  <defs>
+    <clipPath id="bench-clip">
+      <rect x="0.5" y="0.5" width="799" height="299" rx="12"/>
+    </clipPath>
+    <linearGradient id="bench-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1416"/>
+      <stop offset="100%" stop-color="#101b1e"/>
+    </linearGradient>
+    <pattern id="bench-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#5ec6d0" stroke-width="0.5" stroke-opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <g clip-path="url(#bench-clip)">
+    <rect width="800" height="300" fill="url(#bench-bg)"/>
+    <rect width="800" height="300" fill="url(#bench-grid)"/>
+
+    <!-- LEFT CARD: Optimization Gains (x=18..410) -->
+    <rect x="18" y="18" width="388" height="264" rx="10" fill="#0b1316" fill-opacity="0.86" stroke="#1f3339" stroke-width="1"/>
+    <text x="34" y="42" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#5ec6d0" letter-spacing="0.9">OPTIMIZATION IMPACT (BEFORE → AFTER)</text>
+
+    <!-- Metric 1: ESP32 OTLP JSON build -->
+    <text x="34" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">ESP32 OTLP build (17 metrics)</text>
+    <text x="390" y="68" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#4fd1a5">−89% (9.1×)</text>
+    <rect x="34" y="74" width="270" height="7" rx="3.5" fill="#223238"/>
+    <rect x="34" y="83" width="30" height="7" rx="3.5" fill="#4fd1a5"/>
+    <text x="312" y="81" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6f878a">35.1 µs</text>
+    <text x="72" y="90" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7ce0e8">3.87 µs · 0 B heap</text>
+
+    <!-- Metric 2: Worker wasm->JS crossings -->
+    <text x="34" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">Worker ingest wasm→JS crossings</text>
+    <text x="390" y="114" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#4fd1a5">−85% (6.6×)</text>
+    <rect x="34" y="120" width="270" height="7" rx="3.5" fill="#223238"/>
+    <rect x="34" y="129" width="41" height="7" rx="3.5" fill="#5ec6d0"/>
+    <text x="312" y="127" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6f878a">426</text>
+    <text x="83" y="136" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7ce0e8">65</text>
+
+    <!-- Metric 3: Worker steady ingest CPU -->
+    <text x="34" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">Worker steady ingest CPU (V8)</text>
+    <text x="390" y="160" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#4fd1a5">−30%</text>
+    <rect x="34" y="166" width="270" height="7" rx="3.5" fill="#223238"/>
+    <rect x="34" y="175" width="190" height="7" rx="3.5" fill="#5ec6d0"/>
+    <text x="312" y="173" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6f878a">0.37 ms</text>
+    <text x="232" y="182" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7ce0e8">0.26 ms</text>
+
+    <!-- Metric 4: Wasm binary size -->
+    <text x="34" y="206" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">Wasm binary (index_bg.wasm)</text>
+    <text x="390" y="206" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#4fd1a5">−23%</text>
+    <rect x="34" y="212" width="270" height="7" rx="3.5" fill="#223238"/>
+    <rect x="34" y="221" width="209" height="7" rx="3.5" fill="#6cb4ee"/>
+    <text x="312" y="219" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6f878a">700 KB</text>
+    <text x="251" y="228" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#9dd0f8">541 KB</text>
+
+    <!-- Metric 5: Live Cloudflare CPU -->
+    <text x="34" y="252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">Live Cloudflare ingest CPU</text>
+    <text x="390" y="252" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#4fd1a5">2–3 ms</text>
+    <rect x="34" y="258" width="270" height="7" rx="3.5" fill="#223238"/>
+    <rect x="34" y="267" width="169" height="7" rx="3.5" fill="#4fd1a5"/>
+    <text x="312" y="265" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#6f878a">3–4 ms</text>
+    <text x="211" y="274" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7ce0e8">2–3 ms</text>
+
+    <!-- RIGHT CARD: Free-Tier & Hardware Budgets (x=420..782) -->
+    <rect x="420" y="18" width="362" height="264" rx="10" fill="#0b1316" fill-opacity="0.86" stroke="#1f3339" stroke-width="1"/>
+    <text x="436" y="42" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#e2a94f" letter-spacing="0.9">RESOURCE BUDGETS &amp; FREE TIER</text>
+
+    <!-- Budget 1: Live Worker CPU -->
+    <text x="436" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">Worker CPU (live warm)</text>
+    <text x="766" y="70" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#4fd1a5">2.5 / 10 ms (25%)</text>
+    <rect x="436" y="77" width="330" height="9" rx="4.5" fill="#1b292e"/>
+    <rect x="436" y="77" width="83" height="9" rx="4.5" fill="#4fd1a5"/>
+
+    <!-- Budget 2: D1 Daily Reads -->
+    <text x="436" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">D1 reads / day (30d DB)</text>
+    <text x="766" y="108" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#5ec6d0">24k / 5M (0.48%)</text>
+    <rect x="436" y="115" width="330" height="9" rx="4.5" fill="#1b292e"/>
+    <rect x="436" y="115" width="5" height="9" rx="2.5" fill="#5ec6d0"/>
+
+    <!-- Budget 3: D1 Daily Writes -->
+    <text x="436" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">D1 writes / day</text>
+    <text x="766" y="146" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#5ec6d0">5.3k / 100k (5.3%)</text>
+    <rect x="436" y="153" width="330" height="9" rx="4.5" fill="#1b292e"/>
+    <rect x="436" y="153" width="18" height="9" rx="4.5" fill="#5ec6d0"/>
+
+    <!-- Budget 4: Worker Bundle Size -->
+    <text x="436" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">Worker upload (gzip)</text>
+    <text x="766" y="184" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#6cb4ee">226 KB / 64 MiB (0.85%)</text>
+    <rect x="436" y="191" width="330" height="9" rx="4.5" fill="#1b292e"/>
+    <rect x="436" y="191" width="6" height="9" rx="3" fill="#6cb4ee"/>
+
+    <!-- Budget 5: ESP32 Flash -->
+    <text x="436" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">ESP32-C6 Flash (huge_app)</text>
+    <text x="766" y="222" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#e2a94f">1.25 / 3.15 MB (39%)</text>
+    <rect x="436" y="229" width="330" height="9" rx="4.5" fill="#1b292e"/>
+    <rect x="436" y="229" width="131" height="9" rx="4.5" fill="#e2a94f"/>
+
+    <!-- Budget 6: ESP32 RAM -->
+    <text x="436" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#d8e6e8">ESP32-C6 Static RAM</text>
+    <text x="766" y="260" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#a371f7">46 / 328 KB (14%)</text>
+    <rect x="436" y="267" width="330" height="9" rx="4.5" fill="#1b292e"/>
+    <rect x="436" y="267" width="47" height="9" rx="4.5" fill="#a371f7"/>
+  </g>
+
+  <rect x="0.5" y="0.5" width="799" height="299" rx="12" fill="none" stroke="#213338" stroke-width="1"/>
+</svg>

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 350" width="800" height="350" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">System Architecture</title>
+  <desc id="arch-desc">End-to-end telemetry flow from Seeed XIAO ESP32-C6 (SHT45, SPS30, Noctua PWM fan) over TLS OTLP/HTTP JSON every 50 seconds to a Rust Wasm Cloudflare Worker backed by D1 SQLite, with synchronous alerting, async Pushover delivery, optional Grafana Cloud forwarding, and 5-minute cron checks.</desc>
+
+  <defs>
+    <clipPath id="arch-clip">
+      <rect x="0.5" y="0.5" width="799" height="349" rx="12"/>
+    </clipPath>
+    <linearGradient id="arch-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1416"/>
+      <stop offset="100%" stop-color="#0f191c"/>
+    </linearGradient>
+    <pattern id="arch-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#5ec6d0" stroke-width="0.5" stroke-opacity="0.05"/>
+    </pattern>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#5ec6d0"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4fd1a5"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e2a94f"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#a371f7"/>
+    </marker>
+  </defs>
+
+  <g clip-path="url(#arch-clip)">
+    <rect width="800" height="350" fill="url(#arch-bg)"/>
+    <rect width="800" height="350" fill="url(#arch-grid)"/>
+
+    <!-- Header label -->
+    <text x="24" y="28" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#5ec6d0" letter-spacing="1.1">END-TO-END DATA FLOW</text>
+    <text x="776" y="28" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" fill="#6f878a">TLS 1.2 · OTLP/HTTP JSON · Free Tier</text>
+
+    <!-- COLUMN 1: EDGE SENSOR NODE (x=22..218) -->
+    <rect x="22" y="44" width="196" height="284" rx="10" fill="#101c20" stroke="#233940" stroke-width="1.2"/>
+    <rect x="22" y="44" width="196" height="4" rx="2" fill="#5ec6d0"/>
+    <text x="36" y="69" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#edf4f2">XIAO ESP32-C6</text>
+    <text x="36" y="84" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#7c9699">Edge Node · 50 s loop</text>
+
+    <!-- Sensor sub-cards -->
+    <rect x="34" y="98" width="172" height="38" rx="6" fill="#0b1316" stroke="#1e3137" stroke-width="1"/>
+    <circle cx="46" cy="117" r="3" fill="#f2a950"/>
+    <text x="56" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#e6edf3">Adafruit SHT45</text>
+    <text x="56" y="128" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7c9699">I2C 0x44 · Temp / RH</text>
+
+    <rect x="34" y="144" width="172" height="38" rx="6" fill="#0b1316" stroke="#1e3137" stroke-width="1"/>
+    <circle cx="46" cy="163" r="3" fill="#5ec6d0"/>
+    <text x="56" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#e6edf3">Sensirion SPS30</text>
+    <text x="56" y="174" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7c9699">I2C 0x69 · PM1–10 + NVS</text>
+
+    <rect x="34" y="190" width="172" height="38" rx="6" fill="#0b1316" stroke="#1e3137" stroke-width="1"/>
+    <circle cx="46" cy="209" r="3" fill="#4fd1a5"/>
+    <text x="56" y="206" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#e6edf3">Noctua 5 V PWM Fan</text>
+    <text x="56" y="220" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7c9699">25 kHz PWM · PCNT tach</text>
+
+    <rect x="34" y="236" width="172" height="38" rx="6" fill="#0b1316" stroke="#1e3137" stroke-width="1"/>
+    <circle cx="46" cy="255" r="3" fill="#6cb4ee"/>
+    <text x="56" y="252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#e6edf3">Zero-alloc OTLP</text>
+    <text x="56" y="266" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#7c9699">17 metrics · ~5.1 KB JSON</text>
+
+    <!-- Bottom footer badge -->
+    <rect x="34" y="286" width="172" height="28" rx="5" fill="#132429" stroke="#223c44" stroke-width="1"/>
+    <text x="120" y="303.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#9bc2c7">WDT 180 s · 0 heap churn</text>
+
+    <!-- ARROW 1: ESP32 -> Worker -->
+    <path d="M 218 148 L 270 148" fill="none" stroke="#5ec6d0" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+    <text x="244" y="136" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" font-weight="600" fill="#7ce0e8">POST</text>
+    <text x="244" y="162" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#7c9699">50 s</text>
+
+    <!-- COLUMN 2: CLOUDFLARE WORKER + D1 (x=274..552) -->
+    <rect x="274" y="44" width="278" height="284" rx="10" fill="#101c20" stroke="#26424a" stroke-width="1.2"/>
+    <rect x="274" y="44" width="278" height="4" rx="2" fill="#4fd1a5"/>
+    <text x="288" y="69" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#edf4f2">Cloudflare Worker</text>
+    <text x="538" y="69" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#4fd1a5">Rust Wasm · 222 KB gz</text>
+    <text x="288" y="84" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" fill="#7c9699">aqm-worker · 2–3 ms live CPU</text>
+
+    <!-- Sync ingest box -->
+    <rect x="286" y="96" width="254" height="84" rx="7" fill="#0b1316" stroke="#1f373d" stroke-width="1"/>
+    <text x="298" y="113" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" font-weight="600" fill="#5ec6d0">SYNC PATH (≤ 3 s D1 budget → 200 {})</text>
+    <text x="298" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#c9d8da">1. Basic auth (SHA-256 CT) &amp; parse OTLP</text>
+    <text x="298" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#c9d8da">2. Batch read/write D1 (1 JS crossing)</text>
+    <text x="298" y="162" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#c9d8da">3. Threshold &amp; offline-recovery FSM</text>
+    <text x="298" y="174" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8" fill="#6f878a">ok → pending → firing → clearing → ok</text>
+
+    <!-- D1 Storage box -->
+    <rect x="286" y="188" width="254" height="58" rx="7" fill="#0d191e" stroke="#24444d" stroke-width="1"/>
+    <text x="298" y="206" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#7ce0e8">Cloudflare D1 (SQLite)</text>
+    <text x="528" y="206" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#4fd1a5">30d retention</text>
+    <text x="298" y="222" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#9bb4b8">samples (WITHOUT ROWID) · devices</text>
+    <text x="298" y="236" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#9bb4b8">alert_rules · alert_state · alert_events</text>
+
+    <!-- Async + Cron box -->
+    <rect x="286" y="254" width="254" height="62" rx="7" fill="#0b1316" stroke="#2c3040" stroke-width="1"/>
+    <text x="298" y="271" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="9" font-weight="600" fill="#e2a94f">ASYNC wait_until &amp; CRON (*/5 * * * *)</text>
+    <text x="298" y="288" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#c9d8da">• Forward raw OTLP + deliver Pushover</text>
+    <text x="298" y="304" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#c9d8da">• Offline/missing rules, retries, hourly prune</text>
+
+    <!-- ARROWS 2: Worker -> Outputs -->
+    <!-- To Grafana -->
+    <path d="M 552 104 L 604 88" fill="none" stroke="#e2a94f" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-amber)"/>
+    <!-- To Pushover -->
+    <path d="M 552 186 L 604 186" fill="none" stroke="#a371f7" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-purple)"/>
+    <!-- To Phone Widgets / API -->
+    <path d="M 552 276 L 604 282" fill="none" stroke="#4fd1a5" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+    <text x="578" y="84" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="7.5" fill="#e2a94f">async</text>
+    <text x="578" y="178" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="7.5" fill="#a371f7">alerts</text>
+    <text x="578" y="269" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="7.5" fill="#4fd1a5">JSON</text>
+
+    <!-- COLUMN 3: CONSUMERS (x=608..778) -->
+    <!-- Card 1: Grafana Cloud -->
+    <rect x="608" y="44" width="170" height="86" rx="10" fill="#101c20" stroke="#3b3222" stroke-width="1.2"/>
+    <rect x="608" y="44" width="170" height="3.5" rx="1.5" fill="#e2a94f"/>
+    <text x="622" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#edf4f2">Grafana Cloud</text>
+    <text x="622" y="84" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#e2a94f">Optional forward</text>
+    <text x="622" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" fill="#9fb4b7">25-panel dashboard</text>
+    <text x="622" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" fill="#9fb4b7">EPA AQI · 24 h trends</text>
+
+    <!-- Card 2: Pushover -->
+    <rect x="608" y="143" width="170" height="86" rx="10" fill="#101c20" stroke="#312645" stroke-width="1.2"/>
+    <rect x="608" y="143" width="170" height="3.5" rx="1.5" fill="#a371f7"/>
+    <text x="622" y="167" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#edf4f2">Pushover</text>
+    <text x="622" y="183" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#b892ff">Fired &amp; resolved</text>
+    <text x="622" y="201" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" fill="#9fb4b7">CAS-claimed retries</text>
+    <text x="622" y="215" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" fill="#9fb4b7">Quiet / normal / high</text>
+
+    <!-- Card 3: Phone Widgets / Clients -->
+    <rect x="608" y="242" width="170" height="86" rx="10" fill="#101c20" stroke="#1f3b35" stroke-width="1.2"/>
+    <rect x="608" y="242" width="170" height="3.5" rx="1.5" fill="#4fd1a5"/>
+    <text x="622" y="266" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#edf4f2">Widgets &amp; API</text>
+    <text x="622" y="282" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#4fd1a5">Bearer auth</text>
+    <text x="622" y="300" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#9fb4b7">GET /v1/latest</text>
+    <text x="622" y="314" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="8.5" fill="#9fb4b7">GET /v1/alerts · rules</text>
+  </g>
+
+  <rect x="0.5" y="0.5" width="799" height="349" rx="12" fill="none" stroke="#213338" stroke-width="1"/>
+</svg>

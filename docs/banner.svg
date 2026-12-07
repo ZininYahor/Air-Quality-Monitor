@@ -102,7 +102,7 @@
       <text x="168" y="156" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#c7d8da">25 kHz</text>
 
       <text x="262" y="143" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" fill="#637b7e">CPU</text>
-      <text x="262" y="156" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#4fd1a5">3 ms</text>
+      <text x="262" y="156" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#4fd1a5">2–3 ms</text>
     </g>
 
     <!-- Left-side typography -->
@@ -123,7 +123,7 @@
         <text x="61" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">17 metrics · 50 s</text>
 
         <rect x="132" y="0" width="144" height="26" rx="6" fill="#142226" stroke="#22363c" stroke-width="1"/>
-        <text x="204" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">Rust Wasm · 242 KB gz</text>
+        <text x="204" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">Rust Wasm · 222 KB gz</text>
 
         <rect x="286" y="0" width="118" height="26" rx="6" fill="#142226" stroke="#22363c" stroke-width="1"/>
         <text x="345" y="16.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#c4d9db">D1 + Pushover</text>
