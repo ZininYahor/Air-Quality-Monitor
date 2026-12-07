@@ -49,6 +49,7 @@ impl Access {
 
 /// Checks the request's `Authorization` header against the secrets in `env`.
 /// `Err` is a ready 401.
+#[inline(never)]
 pub fn require(access: Access, req: &Request, env: &Env) -> Result<(), ApiError> {
     if access == Access::Public {
         return Ok(());

@@ -14,15 +14,17 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use worker::{event, Context, Env, Request, Response, ScheduleContext, ScheduledEvent};
+use worker::web_sys::Response as RawResponse;
+use worker::{event, Context, Env, Request, ScheduleContext, ScheduledEvent};
 
 pub mod http;
 pub mod integrations;
 pub mod jobs;
+pub(crate) mod js;
 pub mod routes;
 pub mod storage;
 
-pub use http::router::{parse_rule_id, require_https, resolve, Route};
+pub use http::router::{parse_rule_id, path_of_url, require_https, resolve, Route};
 pub use http::{auth, error};
 pub use integrations::{forward, notify, pushover};
 pub use jobs::cron;
@@ -32,7 +34,7 @@ pub use storage::db;
 use error::ApiResult;
 
 #[event(fetch)]
-async fn fetch(req: Request, env: Env, ctx: Context) -> worker::Result<Response> {
+async fn fetch(req: Request, env: Env, ctx: Context) -> worker::Result<RawResponse> {
     Ok(error::respond(dispatch(req, env, &ctx).await))
 }
 
@@ -50,8 +52,8 @@ type Handler<'a> = Boxed<'a, ApiResult>;
 async fn dispatch(req: Request, env: Env, ctx: &Context) -> ApiResult {
     let raw_url = req.inner().url();
     require_https(&raw_url)?;
-    let path = req.path();
-    let route = resolve(req.method().as_ref(), &path)?;
+    let path = path_of_url(&raw_url);
+    let route = resolve(req.method().as_ref(), path)?;
     auth::require(route.access(), &req, &env)?;
     let handler: Handler<'_> = match route {
         Route::Ingest => Box::pin(ingest::handle(req, env, ctx)),

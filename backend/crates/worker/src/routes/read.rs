@@ -26,9 +26,9 @@ use aqm_model::{
 };
 use serde::Deserialize;
 use serde_json::Value;
-use worker::{console_warn, Context, D1Database, D1PreparedStatement, D1Result, Env, Request};
+use worker::{console_warn, Context, Env, Request};
 
-use crate::db;
+use crate::db::{self, D1Database, D1PreparedStatement, D1Result};
 use crate::error::{json, ApiError, ApiResult};
 
 /// `GET /v1/latest` → [`aqm_model::LatestResponse`].
@@ -92,7 +92,7 @@ pub async fn latest(query: String, env: Env, _ctx: &Context) -> ApiResult {
 pub async fn alerts(_req: Request, env: Env, _ctx: &Context) -> ApiResult {
     let db = db::database(&env)?;
     let statements = vec![
-        db.prepare(active_alerts_sql(None)),
+        db.prepare(ACTIVE_ALERTS_ALL_SQL),
         db.prepare(EVENTS_SQL)
             .bind(&[db::int(EVENTS_PAGE as i64)])
             .map_err(ApiError::internal)?,
@@ -118,33 +118,23 @@ pub async fn alerts(_req: Request, env: Env, _ctx: &Context) -> ApiResult {
 // SQL
 // ---------------------------------------------------------------------------
 
-/// Selects the device of `GET /v1/latest`: by key (`?1`), or the one seen last.
-/// Scans `devices`, which holds one row per sensor.
-fn device_id_sql(by_key: bool) -> &'static str {
-    if by_key {
-        "(SELECT id FROM devices WHERE device_key = ?1)"
-    } else {
-        "(SELECT id FROM devices ORDER BY last_seen DESC, id DESC LIMIT 1)"
-    }
-}
-
 /// Device row, newest sample, active alerts: three statements, one snapshot.
 fn latest_statements(
     db: &D1Database,
     key: Option<&str>,
 ) -> Result<Vec<D1PreparedStatement>, ApiError> {
-    let device_id = device_id_sql(key.is_some());
-    let sqls = [
-        format!(
-            "SELECT device_key, location, firmware, last_seen FROM devices WHERE id = {device_id}"
-        ),
-        format!(
-            "SELECT ts, {}, extra FROM samples WHERE device_id = {device_id} \
-             ORDER BY ts DESC LIMIT 1",
-            METRICS.join(", ")
-        ),
-        active_alerts_sql(Some(device_id)),
-    ];
+    let sqls: [&'static str; 3] = match key {
+        Some(_) => [
+            LATEST_DEVICE_BY_KEY_SQL,
+            LATEST_SAMPLE_BY_KEY_SQL,
+            LATEST_ALERTS_BY_KEY_SQL,
+        ],
+        None => [
+            LATEST_DEVICE_LAST_SQL,
+            LATEST_SAMPLE_LAST_SQL,
+            LATEST_ALERTS_LAST_SQL,
+        ],
+    };
     sqls.into_iter()
         .map(|sql| {
             let statement = db.prepare(sql);
@@ -157,27 +147,54 @@ fn latest_statements(
         .map_err(ApiError::internal)
 }
 
-/// Rules in `firing` or `clearing`, as [`ActiveAlertJson`] rows; for one
-/// device when `device_id` (an SQL expression) is given, else for all.
-///
-/// `since` is when the alert fired; `COALESCE` covers a row whose `fired_at`
-/// is missing. A row of a rule that is disabled, or that no longer applies to
-/// the device, is not an active alert: the rules route deletes such rows, and
-/// this filter keeps a stray one (written by a concurrent evaluation) hidden.
+const LATEST_DEVICE_LAST_SQL: &str =
+    "SELECT device_key, location, firmware, last_seen FROM devices \
+     WHERE id = (SELECT id FROM devices ORDER BY last_seen DESC, id DESC LIMIT 1)";
+
+const LATEST_DEVICE_BY_KEY_SQL: &str =
+    "SELECT device_key, location, firmware, last_seen FROM devices \
+     WHERE id = (SELECT id FROM devices WHERE device_key = ?1)";
+
+const LATEST_SAMPLE_LAST_SQL: &str = "SELECT ts, \
+     temperature_celsius, humidity_percent, pm1_0_mass, pm2_5_mass, pm4_0_mass, pm10_mass, \
+     pm0_5_count, pm1_0_count, pm2_5_count, pm4_0_count, pm10_count, typical_particle_size, \
+     sps30_fan_cleaning_age, sps30_device_status, case_fan_speed, wifi_rssi, heap_free, extra \
+     FROM samples \
+     WHERE device_id = (SELECT id FROM devices ORDER BY last_seen DESC, id DESC LIMIT 1) \
+     ORDER BY ts DESC LIMIT 1";
+
+const LATEST_SAMPLE_BY_KEY_SQL: &str = "SELECT ts, \
+     temperature_celsius, humidity_percent, pm1_0_mass, pm2_5_mass, pm4_0_mass, pm10_mass, \
+     pm0_5_count, pm1_0_count, pm2_5_count, pm4_0_count, pm10_count, typical_particle_size, \
+     sps30_fan_cleaning_age, sps30_device_status, case_fan_speed, wifi_rssi, heap_free, extra \
+     FROM samples \
+     WHERE device_id = (SELECT id FROM devices WHERE device_key = ?1) \
+     ORDER BY ts DESC LIMIT 1";
+
+const LATEST_ALERTS_LAST_SQL: &str = "SELECT st.rule_id AS rule_id, r.title AS title, \
+     st.state AS state, COALESCE(st.fired_at, st.since) AS since, st.value AS value \
+     FROM alert_state st JOIN alert_rules r ON r.id = st.rule_id \
+     WHERE st.device_id = (SELECT id FROM devices ORDER BY last_seen DESC, id DESC LIMIT 1) \
+       AND st.state IN ('firing', 'clearing') \
+       AND r.enabled = 1 AND (r.device_id IS NULL OR r.device_id = st.device_id) \
+     ORDER BY COALESCE(st.fired_at, st.since) DESC, st.rule_id, st.device_id";
+
+const LATEST_ALERTS_BY_KEY_SQL: &str = "SELECT st.rule_id AS rule_id, r.title AS title, \
+     st.state AS state, COALESCE(st.fired_at, st.since) AS since, st.value AS value \
+     FROM alert_state st JOIN alert_rules r ON r.id = st.rule_id \
+     WHERE st.device_id = (SELECT id FROM devices WHERE device_key = ?1) \
+       AND st.state IN ('firing', 'clearing') \
+       AND r.enabled = 1 AND (r.device_id IS NULL OR r.device_id = st.device_id) \
+     ORDER BY COALESCE(st.fired_at, st.since) DESC, st.rule_id, st.device_id";
+
+/// Rules in `firing` or `clearing` across all devices, as [`ActiveAlertJson`] rows.
 /// Order: the most recently fired first.
-fn active_alerts_sql(device_id: Option<&str>) -> String {
-    let device_filter = device_id
-        .map(|id| format!("st.device_id = {id} AND "))
-        .unwrap_or_default();
-    format!(
-        "SELECT st.rule_id AS rule_id, r.title AS title, st.state AS state, \
-                COALESCE(st.fired_at, st.since) AS since, st.value AS value \
-         FROM alert_state st JOIN alert_rules r ON r.id = st.rule_id \
-         WHERE {device_filter}st.state IN ('firing', 'clearing') \
-           AND r.enabled = 1 AND (r.device_id IS NULL OR r.device_id = st.device_id) \
-         ORDER BY COALESCE(st.fired_at, st.since) DESC, st.rule_id, st.device_id"
-    )
-}
+const ACTIVE_ALERTS_ALL_SQL: &str = "SELECT st.rule_id AS rule_id, r.title AS title, \
+     st.state AS state, COALESCE(st.fired_at, st.since) AS since, st.value AS value \
+     FROM alert_state st JOIN alert_rules r ON r.id = st.rule_id \
+     WHERE st.state IN ('firing', 'clearing') \
+       AND r.enabled = 1 AND (r.device_id IS NULL OR r.device_id = st.device_id) \
+     ORDER BY COALESCE(st.fired_at, st.since) DESC, st.rule_id, st.device_id";
 
 /// The newest events by id (insertion order) through the primary key, as
 /// [`EventJson`] rows; `?1` is the page size. [`sort_events`] orders them by
@@ -402,8 +419,10 @@ pub fn age_s(ts: i64, now: i64) -> i64 {
 /// `values`. Entries that are not finite numbers are skipped, and so are names
 /// of [`METRICS`]: those come only from their own column. `Err` (nothing
 /// added) if the text is not a JSON object.
+#[inline(never)]
 pub fn merge_extra(values: &mut BTreeMap<String, f64>, extra: &str) -> Result<(), String> {
-    let parsed: Value = serde_json::from_str(extra).map_err(|err| format!("not JSON: {err}"))?;
+    let parsed: Value =
+        serde_json::from_slice(extra.as_bytes()).map_err(|err| format!("not JSON: {err}"))?;
     let Value::Object(entries) = parsed else {
         return Err("not a JSON object".to_owned());
     };

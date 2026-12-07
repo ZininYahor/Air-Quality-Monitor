@@ -23,4 +23,12 @@ if [ ! -d "$sysroot/lib/rustlib/wasm32-unknown-unknown" ]; then
 fi
 
 cd "$(dirname "$0")/../crates/worker"
-exec worker-build "$@"
+# Compact SHA-256 loop cuts sha2::compress256 from ~8.2 KB to ~0.7 KB in Wasm,
+# slashing cold-start Liftoff compile time on every authenticated request.
+export RUSTFLAGS="${RUSTFLAGS:-} --cfg sha2_backend_soft=\"compact\""
+worker-build "$@"
+# Strip custom debug/name/producers sections (~185 KB, 25% of index_bg.wasm)
+# unless AQM_KEEP_WASM_NAMES=1 is set for symbol-level profiling.
+if [ -z "${AQM_KEEP_WASM_NAMES:-}" ] && [ -f build/index_bg.wasm ]; then
+  "$WASM_OPT_BIN" --strip-debug --strip-producers -Os build/index_bg.wasm -o build/index_bg.wasm
+fi

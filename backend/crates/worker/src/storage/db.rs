@@ -10,18 +10,180 @@
 //! pass the result to [`rules`], [`states`] or [`events`].
 
 use aqm_model::{AlertState, EventKind, NewEvent, Op, Priority, Rule, RuleKind, RuleState};
-use serde::Deserialize;
-use wasm_bindgen::JsValue;
-use worker::{D1Database, D1Result, Env};
+use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
+use wasm_bindgen::{JsCast, JsValue};
+use worker::js_sys::{self, Reflect};
+use worker::Env;
 
 use crate::error::ApiError;
+use crate::js::{d1_batch_json, d1_query_json};
 
 /// Name of the D1 binding in wrangler.jsonc.
 pub const BINDING: &str = "DB";
 
+/// Bind parameter value serialized once per batch into JSON, avoiding per-value
+/// wasm↔JS `JsValue` and `Array.set` crossings.
+#[derive(Clone, Debug)]
+pub enum Param {
+    Null,
+    Int(i64),
+    Real(f64),
+    Text(String),
+}
+
+impl Serialize for Param {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Param::Null => serializer.serialize_none(),
+            Param::Int(n) => serializer.serialize_i64(*n),
+            Param::Real(v) => serializer.serialize_f64(*v),
+            Param::Text(s) => serializer.serialize_str(s),
+        }
+    }
+}
+
+/// Lightweight handle over Cloudflare's JS `D1Database` binding that sends an
+/// entire batch's SQL + bind parameters and receives all results + metadata in
+/// one wasm↔JS round-trip (`d1_batch_json`), eliminating `serde_wasm_bindgen`
+/// and per-column JS crossings.
+#[derive(Clone, Debug)]
+pub struct D1Database(JsValue);
+
+#[derive(Clone, Debug)]
+pub struct D1PreparedStatement {
+    db: JsValue,
+    sql: String,
+    params: Vec<Param>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct D1ResultMeta {
+    #[serde(default)]
+    pub changes: Option<usize>,
+    #[serde(default)]
+    pub rows_read: Option<usize>,
+    #[serde(default)]
+    pub rows_written: Option<usize>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct D1Result {
+    #[serde(default)]
+    results: Option<Box<RawValue>>,
+    #[serde(default)]
+    meta: Option<D1ResultMeta>,
+}
+
+impl D1Database {
+    pub fn prepare<T: Into<String>>(&self, query: T) -> D1PreparedStatement {
+        D1PreparedStatement {
+            db: self.0.clone(),
+            sql: query.into(),
+            params: Vec::new(),
+        }
+    }
+
+    pub async fn batch(
+        &self,
+        statements: Vec<D1PreparedStatement>,
+    ) -> worker::Result<Vec<D1Result>> {
+        let specs: Vec<(&str, &[Param])> = statements
+            .iter()
+            .map(|s| (s.sql.as_str(), s.params.as_slice()))
+            .collect();
+        let spec_json = serde_json::to_string(&specs)
+            .map_err(|err| worker::Error::RustError(format!("D1 batch encode: {err}")))?;
+        let promise = d1_batch_json(&self.0, &spec_json).map_err(js_err)?;
+        let value = js_sys::futures::JsFuture::from(promise)
+            .await
+            .map_err(js_err)?;
+        decode_batch(value)
+    }
+}
+
+impl D1PreparedStatement {
+    pub fn bind(mut self, values: &[Param]) -> worker::Result<D1PreparedStatement> {
+        self.params = values.to_vec();
+        Ok(self)
+    }
+
+    pub async fn all(&self) -> worker::Result<D1Result> {
+        self.exec(false).await
+    }
+
+    pub async fn run(&self) -> worker::Result<D1Result> {
+        self.exec(true).await
+    }
+
+    async fn exec(&self, is_run: bool) -> worker::Result<D1Result> {
+        let params_json = if self.params.is_empty() {
+            None
+        } else {
+            Some(
+                serde_json::to_string(&self.params)
+                    .map_err(|err| worker::Error::RustError(format!("D1 bind encode: {err}")))?,
+            )
+        };
+        let promise =
+            d1_query_json(&self.db, &self.sql, params_json.as_deref(), is_run).map_err(js_err)?;
+        let value = js_sys::futures::JsFuture::from(promise)
+            .await
+            .map_err(js_err)?;
+        decode_single(value)
+    }
+}
+
+impl D1Result {
+    pub fn results<T: for<'de> Deserialize<'de>>(&self) -> worker::Result<Vec<T>> {
+        let Some(raw) = self.results.as_deref() else {
+            return Ok(Vec::new());
+        };
+        serde_json::from_slice(raw.get().as_bytes())
+            .map_err(|err| worker::Error::RustError(format!("D1 row decode: {err}")))
+    }
+
+    pub fn meta(&self) -> worker::Result<Option<D1ResultMeta>> {
+        Ok(self.meta.clone())
+    }
+}
+
+#[inline(never)]
+fn decode_batch(value: JsValue) -> worker::Result<Vec<D1Result>> {
+    let text = value
+        .as_string()
+        .ok_or_else(|| worker::Error::RustError("D1 batch returned non-string JSON".into()))?;
+    serde_json::from_slice(text.as_bytes())
+        .map_err(|err| worker::Error::RustError(format!("D1 JSON decode: {err}")))
+}
+
+#[inline(never)]
+fn decode_single(value: JsValue) -> worker::Result<D1Result> {
+    let text = value
+        .as_string()
+        .ok_or_else(|| worker::Error::RustError("D1 query returned non-string JSON".into()))?;
+    serde_json::from_slice(text.as_bytes())
+        .map_err(|err| worker::Error::RustError(format!("D1 JSON decode: {err}")))
+}
+
+fn js_err(err: JsValue) -> worker::Error {
+    if let Some(js_error) = err.dyn_ref::<js_sys::Error>() {
+        let msg: String = js_error.message().into();
+        return worker::Error::RustError(msg);
+    }
+    worker::Error::RustError(format!("{err:?}"))
+}
+
 /// The database. A missing binding is a 503 `database_unavailable`.
 pub fn database(env: &Env) -> Result<D1Database, ApiError> {
-    env.d1(BINDING).map_err(ApiError::database_unavailable)
+    let binding = Reflect::get(env.as_ref(), &JsValue::from_str(BINDING))
+        .map_err(|err| ApiError::database_unavailable(js_err(err)))?;
+    if binding.is_undefined() || binding.is_null() {
+        return Err(ApiError::database_unavailable(format!(
+            "D1 binding `{BINDING}` is not configured"
+        )));
+    }
+    Ok(D1Database(binding))
 }
 
 /// Server time, Unix seconds UTC. (Inside a Worker the clock only advances
@@ -73,28 +235,28 @@ impl Tally {
 // Values to bind
 // ---------------------------------------------------------------------------
 
-pub fn int(value: i64) -> JsValue {
-    JsValue::from_f64(value as f64)
+pub fn int(value: i64) -> Param {
+    Param::Int(value)
 }
 
-pub fn opt_int(value: Option<i64>) -> JsValue {
-    value.map_or(JsValue::NULL, int)
+pub fn opt_int(value: Option<i64>) -> Param {
+    value.map_or(Param::Null, Param::Int)
 }
 
-pub fn real(value: f64) -> JsValue {
-    JsValue::from_f64(value)
+pub fn real(value: f64) -> Param {
+    Param::Real(value)
 }
 
-pub fn opt_real(value: Option<f64>) -> JsValue {
-    value.map_or(JsValue::NULL, real)
+pub fn opt_real(value: Option<f64>) -> Param {
+    value.map_or(Param::Null, Param::Real)
 }
 
-pub fn text(value: &str) -> JsValue {
-    JsValue::from_str(value)
+pub fn text(value: &str) -> Param {
+    Param::Text(value.to_owned())
 }
 
-pub fn opt_text(value: Option<&str>) -> JsValue {
-    value.map_or(JsValue::NULL, text)
+pub fn opt_text(value: Option<&str>) -> Param {
+    value.map_or(Param::Null, text)
 }
 
 // ---------------------------------------------------------------------------

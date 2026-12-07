@@ -25,9 +25,9 @@
 //! path is still sending it.
 
 use aqm_model::{NewEvent, SendOutcome};
-use worker::{console_error, console_log, console_warn, D1Database, Env};
+use worker::{console_error, console_log, console_warn, Env};
 
-use crate::db::{self, IdRow, Tally};
+use crate::db::{self, D1Database, IdRow, Tally};
 use crate::pushover;
 
 /// `attempts` of an `alert_events` row nobody has tried to send yet (the

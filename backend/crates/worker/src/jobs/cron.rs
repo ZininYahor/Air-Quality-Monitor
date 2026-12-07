@@ -47,12 +47,12 @@ use aqm_model::{
     RETENTION_S, RETRY_WINDOW_S,
 };
 use serde::Deserialize;
-use worker::{
-    console_error, console_log, console_warn, D1Database, D1PreparedStatement, Env,
-    ScheduleContext, ScheduledEvent,
-};
+use worker::{console_error, console_log, console_warn, Env, ScheduleContext, ScheduledEvent};
 
-use crate::db::{self, int, opt_int, opt_real, text, IdRow, Tally, RULE_COLUMNS, STATE_COLUMNS};
+use crate::db::{
+    self, int, opt_int, opt_real, text, D1Database, D1PreparedStatement, IdRow, Tally,
+    RULE_COLUMNS, STATE_COLUMNS,
+};
 use crate::notify::{self, Delivery};
 use crate::Boxed;
 

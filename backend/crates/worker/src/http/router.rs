@@ -77,6 +77,17 @@ fn bad_id() -> ApiError {
     ApiError::bad_request("rule id must be a positive integer")
 }
 
+/// Extracts the path portion of a full request URL (`https://host/a/b?c=1` →
+/// `/a/b`) without allocating or calling back into JS `URL`.
+pub fn path_of_url(raw_url: &str) -> &str {
+    let after_scheme = raw_url.split_once("://").map_or(raw_url, |(_, rest)| rest);
+    let path_and_rest = match after_scheme.find('/') {
+        Some(idx) => &after_scheme[idx..],
+        None => "/",
+    };
+    path_and_rest.split(['?', '#']).next().unwrap_or("/")
+}
+
 /// Refuses plain `http://` requests except on loopback (`localhost`,
 /// `127.0.0.1`, `[::1]`), which `wrangler dev` and the local e2e suite use.
 pub fn require_https(raw_url: &str) -> Result<(), ApiError> {

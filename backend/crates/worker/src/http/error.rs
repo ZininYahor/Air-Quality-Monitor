@@ -8,10 +8,14 @@ use std::fmt::Display;
 
 use aqm_model::{ErrorBody, ErrorDetail};
 use serde::Serialize;
-use worker::{console_error, Response};
+use wasm_bindgen::JsCast;
+use worker::console_error;
+use worker::web_sys::Response as RawResponse;
+
+use crate::js::{empty_response, json_response, plain_error_response};
 
 /// What every route handler returns.
-pub type ApiResult = std::result::Result<Response, ApiError>;
+pub type ApiResult = std::result::Result<RawResponse, ApiError>;
 
 /// An error answer: HTTP status, stable code, text for the client, and an
 /// internal detail that is logged for server faults but never sent.
@@ -131,14 +135,21 @@ impl ApiError {
     }
 
     /// Builds the response; logs server faults first (see [`ApiError::log_line`]).
-    pub fn into_response(self) -> worker::Result<Response> {
+    #[inline(never)]
+    pub fn into_response(self) -> worker::Result<RawResponse> {
         if let Some(line) = self.log_line() {
             console_error!("{line}");
         }
-        let mut response = Response::from_json(&self.body())?.with_status(self.status);
-        let headers = response.headers_mut();
-        for (name, value) in &self.headers {
-            headers.set(name, value)?;
+        let encoded = serde_json::to_string(&self.body())
+            .map_err(|err| worker::Error::RustError(err.to_string()))?;
+        let response = raw_json_response(self.status, &encoded, -1);
+        if !self.headers.is_empty() {
+            let headers = response.headers();
+            for (name, value) in &self.headers {
+                headers
+                    .set(name, value)
+                    .map_err(|err| worker::Error::RustError(format!("{err:?}")))?;
+            }
         }
         Ok(response)
     }
@@ -160,31 +171,34 @@ impl From<worker::Error> for ApiError {
 
 /// A JSON answer with the given status.
 pub fn json<T: Serialize>(status: u16, body: &T) -> ApiResult {
-    let mut response = Response::from_json(body)?.with_status(status);
-    response.headers_mut().set("cache-control", "no-store")?;
-    Ok(response)
+    let encoded = serde_json::to_string(body).map_err(ApiError::internal)?;
+    Ok(raw_json_response(status, &encoded, -1))
 }
 
 /// A pre-encoded JSON answer with the given status (avoids `serde_json` on
 /// constant bodies like `"{}"` and `{"status":"ok"}`).
 pub fn static_json(status: u16, body: &str) -> ApiResult {
-    let mut response = Response::ok(body)?.with_status(status);
-    let headers = response.headers_mut();
-    headers.set("content-type", "application/json")?;
-    headers.set("content-length", &body.len().to_string())?;
-    headers.set("cache-control", "no-store")?;
-    Ok(response)
+    Ok(raw_json_response(status, body, body.len() as i32))
+}
+
+/// An empty answer with the given status (e.g. `204 No Content`).
+pub fn empty(status: u16) -> ApiResult {
+    Ok(empty_response(status).unchecked_into())
+}
+
+fn raw_json_response(status: u16, body: &str, content_length: i32) -> RawResponse {
+    json_response(status, body, content_length).unchecked_into()
 }
 
 /// Turns a handler result into the response sent to the client. Never fails:
 /// if even the error body cannot be built, a plain-text 500 goes out.
-pub fn respond(result: ApiResult) -> Response {
+pub fn respond(result: ApiResult) -> RawResponse {
     let built = match result {
         Ok(response) => Ok(response),
         Err(err) => err.into_response(),
     };
     built.unwrap_or_else(|err| {
         console_error!("failed to build a response: {err}");
-        Response::error("internal error", 500).unwrap_or_else(|_| Response::empty().unwrap())
+        plain_error_response().unchecked_into()
     })
 }

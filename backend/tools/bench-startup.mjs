@@ -123,7 +123,7 @@ function fakeD1() {
     let results = [];
     let changes = 0;
     if (sql.startsWith("SELECT id, last_ts FROM devices")) results = [{ id: 1, last_ts: NOW_S - 70 }];
-    else if (sql.startsWith("SELECT id, last_seen, last_ts FROM devices")) results = [{ id: 1, last_seen: NOW_S - 20, last_ts: NOW_S - 20 }];
+    else if (sql.startsWith("SELECT id, first_seen, last_seen, last_ts FROM devices")) results = [{ id: 1, first_seen: NOW_S - 86400, last_seen: NOW_S - 20, last_ts: NOW_S - 20 }];
     else if (sql.includes("FROM alert_rules") && sql.includes("'threshold', 'offline'")) results = RULE_ROWS;
     else if (sql.startsWith("SELECT device_key, location, firmware, last_seen")) {
       results = [{ device_key: "test-device", location: "test_room", firmware: "1.0.0", last_seen: NOW_S - 20 }];

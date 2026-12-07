@@ -48,12 +48,9 @@ use aqm_model::{
 use futures_util::future::{select, Either};
 use futures_util::StreamExt;
 use serde::Deserialize;
-use worker::{
-    console_error, console_warn, Context, D1Database, D1PreparedStatement, D1Result, Delay, Env,
-    Request,
-};
+use worker::{console_error, console_warn, Context, Delay, Env, Request};
 
-use crate::db::{self, IdRow, KeyedState};
+use crate::db::{self, D1Database, D1PreparedStatement, D1Result, IdRow, KeyedState};
 use crate::error::{self, ApiError, ApiResult};
 use crate::{forward, notify, Boxed};
 
@@ -186,15 +183,15 @@ pub async fn handle(mut req: Request, env: Env, ctx: &Context) -> ApiResult {
 /// exceed `MAX_BODY_BYTES` (reading stops there). A request without a body
 /// gives an empty one, which the parser refuses.
 async fn read_body(req: &mut Request) -> Result<Vec<u8>, ApiError> {
-    let has_content_encoding = req
-        .headers()
+    let headers = req.headers();
+    let has_content_encoding = headers
         .get("Content-Encoding")
         .ok()
         .flatten()
         .is_some_and(|v| !v.trim().is_empty());
     let declared = (!has_content_encoding)
         .then(|| {
-            req.headers()
+            headers
                 .get("Content-Length")
                 .ok()
                 .flatten()
@@ -313,7 +310,7 @@ async fn store(env: &Env, batch: &Batch, now: i64) -> Result<Stored, ApiError> {
     let db = db::database(env)?;
     let deadline = db::now_ms() + DB_BUDGET_MS;
 
-    let read = within(deadline, db.batch(read_statements(&db, &batch.device_key)?)).await?;
+    let read = batch_within(&db, deadline, read_statements(&db, &batch.device_key)?).await?;
     let [device, rules, states] = <[D1Result; 3]>::try_from(read)
         .map_err(|_| unavailable("read batch: wrong result count"))?;
     let device = device
@@ -331,12 +328,18 @@ async fn store(env: &Env, batch: &Batch, now: i64) -> Result<Stored, ApiError> {
 
     let (device_id, last_ts) = match device {
         Some(device) => (device.id, Some(device.last_ts)),
-        None => (insert_device(&db, batch, now, deadline).await?, None),
+        None => {
+            // Boxed: only runs once for a device's first-ever packet, so keep
+            // it out of `ingest::handle`'s hot-path cold-start compilation.
+            let insert: Boxed<'_, Result<i64, ApiError>> =
+                Box::pin(insert_device(&db, batch, now, deadline));
+            (insert.await?, None)
+        }
     };
 
     let transitions = evaluate_transitions(&rules, &states, device_id, batch, last_ts, now);
     let write = write_statements(&db, device_id, batch, now, transitions)?;
-    let results = within(deadline, db.batch(write.statements)).await?;
+    let results = batch_within(&db, deadline, write.statements).await?;
 
     // `changes` of the sample insert: 0 = the sample was already stored.
     let new_sample = results
@@ -344,8 +347,18 @@ async fn store(env: &Env, batch: &Batch, now: i64) -> Result<Stored, ApiError> {
         .and_then(|result| result.meta().ok().flatten())
         .and_then(|meta| meta.changes)
         .is_none_or(|changes| changes > 0);
-    let mut events = Vec::with_capacity(write.events.len());
-    for (index, event) in write.events {
+    let events = if write.events.is_empty() {
+        Vec::new()
+    } else {
+        collect_events(&results, write.events)
+    };
+    Ok(Stored { new_sample, events })
+}
+
+#[inline(never)]
+fn collect_events(results: &[D1Result], pending: Vec<(usize, NewEvent)>) -> Vec<(i64, NewEvent)> {
+    let mut events = Vec::with_capacity(pending.len());
+    for (index, event) in pending {
         match results.get(index).map(|result| result.results::<IdRow>()) {
             Some(Ok(rows)) => events.extend(rows.into_iter().next().map(|row| (row.id, event))),
             // The row is stored; the schedule's retry sends it.
@@ -353,9 +366,10 @@ async fn store(env: &Env, batch: &Batch, now: i64) -> Result<Stored, ApiError> {
             None => console_error!("ingest: write batch: wrong result count"),
         }
     }
-    Ok(Stored { new_sample, events })
+    events
 }
 
+#[inline(never)]
 fn read_statements(
     db: &D1Database,
     device_key: &str,
@@ -434,6 +448,7 @@ struct Transition {
     step: Step,
 }
 
+#[inline(never)]
 fn write_statements(
     db: &D1Database,
     device_id: i64,
@@ -463,6 +478,20 @@ fn write_statements(
             .map_err(unavailable)?,
     );
 
+    if !transitions.is_empty() {
+        append_transition_statements(db, device_id, transitions, &mut statements, &mut events)?;
+    }
+    Ok(WriteBatch { statements, events })
+}
+
+#[inline(never)]
+fn append_transition_statements(
+    db: &D1Database,
+    device_id: i64,
+    transitions: Vec<Transition>,
+    statements: &mut Vec<D1PreparedStatement>,
+    events: &mut Vec<(usize, NewEvent)>,
+) -> Result<(), ApiError> {
     for transition in transitions {
         // Insert the event BEFORE mutating `alert_state`, so its CAS guard
         // sees the state row from the read batch.
@@ -516,7 +545,19 @@ fn write_statements(
             statements.push(db.prepare(sql).bind(&values).map_err(unavailable)?);
         }
     }
-    Ok(WriteBatch { statements, events })
+    Ok(())
+}
+
+/// Boxed batch-with-deadline helper shared by the read and write batches so
+/// `ingest::handle` does not inline two copies of `select(batch, Delay)`.
+async fn batch_within(
+    db: &D1Database,
+    deadline_ms: u64,
+    statements: Vec<D1PreparedStatement>,
+) -> Result<Vec<D1Result>, ApiError> {
+    let fut: Boxed<'_, Result<Vec<D1Result>, ApiError>> =
+        Box::pin(within(deadline_ms, db.batch(statements)));
+    fut.await
 }
 
 /// Runs one D1 call against the shared deadline (milliseconds since the
@@ -543,6 +584,7 @@ fn unavailable(detail: impl Display) -> ApiError {
 
 /// Validates metadata lengths and unknown-metric (`extra`) bounds on a parsed
 /// batch before touching D1.
+#[inline(never)]
 pub fn validate_batch(batch: &Batch) -> Result<(), ApiError> {
     if batch.device_key.len() > MAX_LABEL_BYTES {
         return Err(ApiError::bad_request(format!(
@@ -656,6 +698,7 @@ fn evaluate_transitions(
 /// The parser's reason with every quoted part (`"..."` or `` `...` ``)
 /// replaced by "…": serde's messages quote pieces of the body, and the body
 /// never goes to the log.
+#[inline(never)]
 pub fn redact(reason: &str) -> String {
     let mut out = String::with_capacity(reason.len());
     let mut chars = reason.chars();

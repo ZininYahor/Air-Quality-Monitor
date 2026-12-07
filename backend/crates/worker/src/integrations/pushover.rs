@@ -173,7 +173,7 @@ pub fn reason(body: &str) -> String {
 /// The `errors` array of a Pushover answer, e.g.
 /// `{"user":"invalid","errors":["user identifier is invalid"],"status":0}`.
 pub fn pushover_errors(body: &str) -> Option<String> {
-    let value: serde_json::Value = serde_json::from_str(body).ok()?;
+    let value: serde_json::Value = serde_json::from_slice(body.as_bytes()).ok()?;
     let errors: Vec<&str> = value
         .get("errors")?
         .as_array()?

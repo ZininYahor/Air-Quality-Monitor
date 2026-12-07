@@ -23,6 +23,8 @@ use worker::web_sys::{
 };
 use worker::{console_warn, AbortController, Delay, Env, Fetch, Request};
 
+use crate::js::grafana_env;
+
 pub const GRAFANA_ENDPOINT: &str = "GRAFANA_ENDPOINT";
 pub const GRAFANA_USERNAME: &str = "GRAFANA_USERNAME";
 pub const GRAFANA_PASSWORD: &str = "GRAFANA_PASSWORD";
@@ -54,22 +56,17 @@ impl Target {
     /// The target from the Worker's settings: `None` unless all three are set
     /// and not empty.
     pub fn from_env(env: &Env) -> Option<Target> {
-        let endpoint = setting(env, GRAFANA_ENDPOINT);
-        let username = setting(env, GRAFANA_USERNAME);
-        let password = setting(env, GRAFANA_PASSWORD);
-        match (endpoint, username, password) {
-            (Some(endpoint), Some(username), Some(password)) => {
-                Some(Target::new(&endpoint, &username, &password))
-            }
-            (None, None, None) => None,
-            _ => {
-                console_warn!(
-                    "grafana forward: off, {GRAFANA_ENDPOINT}, {GRAFANA_USERNAME} and \
-                     {GRAFANA_PASSWORD} must all be set"
-                );
-                None
-            }
+        let raw = grafana_env(env.as_ref())?;
+        if raw.is_empty() {
+            console_warn!(
+                "grafana forward: off, {GRAFANA_ENDPOINT}, {GRAFANA_USERNAME} and \
+                 {GRAFANA_PASSWORD} must all be set"
+            );
+            return None;
         }
+        let [endpoint, username, password]: [String; 3] =
+            serde_json::from_slice(raw.as_bytes()).ok()?;
+        Some(Target::new(&endpoint, &username, &password))
     }
 
     pub fn new(endpoint: &str, username: &str, password: &str) -> Target {
@@ -163,12 +160,4 @@ pub fn basic_auth(username: &str, password: &str) -> String {
         "Basic {}",
         base64::engine::general_purpose::STANDARD.encode(credentials)
     )
-}
-
-/// A secret or var by name; `None` if missing, empty or only spaces.
-fn setting(env: &Env, name: &str) -> Option<String> {
-    env.secret(name)
-        .ok()
-        .map(|value| value.to_string())
-        .filter(|value| !value.trim().is_empty())
 }

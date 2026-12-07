@@ -24,9 +24,9 @@ use aqm_model::{
 use futures_util::StreamExt;
 use serde::Deserialize;
 use serde_json::Value;
-use worker::{console_log, console_warn, Context, D1Database, D1Result, Env, Request, Response};
+use worker::{console_log, console_warn, Context, Env, Request};
 
-use crate::db::{self, IdRow, RULE_COLUMNS};
+use crate::db::{self, D1Database, D1PreparedStatement, D1Result, IdRow, RULE_COLUMNS};
 use crate::error::{json, ApiError, ApiResult};
 use crate::pushover;
 
@@ -201,9 +201,7 @@ pub async fn delete(_req: Request, env: Env, _ctx: &Context, id: i64) -> ApiResu
         return Err(rule_not_found(id));
     }
     console_log!("rule {id} deleted");
-    Ok(Response::empty()
-        .map_err(ApiError::internal)?
-        .with_status(204))
+    crate::error::empty(204)
 }
 
 /// `POST /v1/alerts/test` → [`aqm_model::TestResponse`]: one notification
@@ -240,7 +238,7 @@ fn first<T: for<'de> Deserialize<'de>>(result: &D1Result) -> Result<Option<T>, A
         .next())
 }
 
-fn delete_state(db: &D1Database, id: i64) -> Result<worker::D1PreparedStatement, ApiError> {
+fn delete_state(db: &D1Database, id: i64) -> Result<D1PreparedStatement, ApiError> {
     db.prepare("DELETE FROM alert_state WHERE rule_id = ?1")
         .bind(&[db::int(id)])
         .map_err(ApiError::internal)
@@ -255,7 +253,7 @@ fn upsert(
     input: &RuleInput,
     device_id: Option<i64>,
     now: i64,
-) -> Result<worker::D1PreparedStatement, ApiError> {
+) -> Result<D1PreparedStatement, ApiError> {
     let sql = format!(
         "INSERT INTO alert_rules \
            (id, device_id, kind, metric, op, fire_at, clear_at, hold_s, title, priority, enabled, updated_at) \
