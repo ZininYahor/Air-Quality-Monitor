@@ -132,6 +132,23 @@ int main(int argc, char** argv) {
   CHECK(contains(fullPayload, "\"wifi_rssi\""));
   CHECK(contains(fullPayload, "\"heap_free\""));
 
+  // 8. JSON escaping (quotes, backslashes, control chars), -0.0f normalization,
+  //    and long location/deviceId that exceed the stack prefix cache
+  const MetricEntry edgeMetrics[] = {
+    {"neg_zero", "Line1\nLine2\t\"q\"\\b\x01", "u", -0.0f, true},
+  };
+  std::string longLoc(200, 'a');
+  std::string longDev(100, 'b');
+  std::string edgePayload;
+  size_t edgeSize = writeOtlpMetricsJson(edgePayload, edgeMetrics, 1,
+                                         longLoc.c_str(), longDev.c_str(), timeUnixNano);
+  CHECK(edgeSize > 0 && edgeSize == edgePayload.size());
+  CHECK(contains(edgePayload, "\"description\":\"Line1\\nLine2\\t\\\"q\\\"\\\\b\\u0001\""));
+  CHECK(contains(edgePayload, "\"asDouble\":0,"));
+  CHECK(!contains(edgePayload, "\"asDouble\":-0"));
+  CHECK(contains(edgePayload, longLoc.c_str()));
+  CHECK(contains(edgePayload, longDev.c_str()));
+
   if (failures == 0) {
     printf("test_otlp_payload: OK (%zu bytes, full17=%zu bytes)\n", payload.size(), fullPayload.size());
   }

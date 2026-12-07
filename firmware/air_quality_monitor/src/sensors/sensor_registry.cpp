@@ -160,17 +160,28 @@ const MetricEntry* SensorRegistry::getMetrics() const {
 // ============================================
 // Print the valid metrics of the last collection
 // ============================================
+// Formats all lines into a single stack buffer before writing to Serial so USB-CDC
+// incurs one TX operation instead of ~100 separate Serial.print() calls.
 void SensorRegistry::printMetrics() const {
-  Serial.println("→ Metrics collected:");
-  for (uint8_t i = 0; i < totalMetricCount; i++) {
-    if (allMetrics[i].valid) {
-      Serial.print("  • ");
-      Serial.print(allMetrics[i].name);
-      Serial.print(": ");
-      Serial.print(allMetrics[i].value);
-      Serial.print(" ");
-      Serial.println(allMetrics[i].unit);
+  char buf[1024];
+  size_t pos = 0;
+  int n = snprintf(buf, sizeof(buf), "→ Metrics collected:\n");
+  if (n > 0) {
+    pos = (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1;
+  }
+  for (uint8_t i = 0; i < totalMetricCount && pos + 1 < sizeof(buf); i++) {
+    if (!allMetrics[i].valid) continue;
+    n = snprintf(buf + pos, sizeof(buf) - pos, "  • %s: %.2f %s\n",
+                 allMetrics[i].name ? allMetrics[i].name : "",
+                 (double)allMetrics[i].value,
+                 allMetrics[i].unit ? allMetrics[i].unit : "");
+    if (n > 0) {
+      size_t avail = sizeof(buf) - pos - 1;
+      pos += (size_t)n < avail ? (size_t)n : avail;
     }
+  }
+  if (pos > 0) {
+    Serial.write((const uint8_t*)buf, pos);
   }
 }
 

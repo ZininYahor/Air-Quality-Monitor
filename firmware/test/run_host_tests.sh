@@ -3,24 +3,17 @@
 # cleaning schedule, the case fan's speed arithmetic and the send restart rule.
 # They compile the firmware's own headers on this computer.
 #
-# Needs a C++17 compiler and the ArduinoJson library (header-only).
+# Needs only a C++17 compiler (no external Arduino libraries required).
 # usage: firmware/test/run_host_tests.sh
-#   ARDUINOJSON_SRC=<path to ArduinoJson/src>  if it is not in the default Arduino folder
 set -eu
 
 cd "$(dirname "$0")"
-ARDUINOJSON_SRC="${ARDUINOJSON_SRC:-$HOME/Documents/Arduino/libraries/ArduinoJson/src}"
 CXX="${CXX:-c++}"
-
-if [ ! -f "$ARDUINOJSON_SRC/ArduinoJson.h" ]; then
-  echo "ArduinoJson not found in $ARDUINOJSON_SRC (set ARDUINOJSON_SRC)" >&2
-  exit 2
-fi
 
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
-"$CXX" -std=c++17 -Wall -Wextra -I"$ARDUINOJSON_SRC" test_otlp_payload.cpp -o "$out/test_otlp_payload"
+"$CXX" -std=c++17 -Wall -Wextra test_otlp_payload.cpp -o "$out/test_otlp_payload"
 "$out/test_otlp_payload" otlp_payload_golden.json
 
 "$CXX" -std=c++17 -Wall -Wextra test_fan_cleaning_schedule.cpp -o "$out/test_fan_cleaning_schedule"
